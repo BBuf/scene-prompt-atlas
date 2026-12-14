@@ -6,7 +6,7 @@
     <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
     <meta
       name="description"
-      content="对照 B 站成片和投稿时的原始 Prompt，浏览 {{COUNT}} 个建筑、历史、诗文和动漫场景，比较手册原版与建议版。"
+      content="浏览 {{COUNT}} 个建筑、历史、诗文和动漫场景，查看实际使用的模型、原始 Prompt 和 B 站成片。同一条 Prompt 有多个模型的作品时，可以并排观看。"
     />
     <meta name="theme-color" content="#115e50" />
     <link
@@ -45,7 +45,7 @@
           type="search"
           enterkeyhint="search"
           autocomplete="off"
-          placeholder="搜作品名、地点或编号"
+          placeholder="搜作品、地点、模型或编号"
           aria-label="搜索全部选题"
           id="search"
         />
@@ -67,10 +67,55 @@
           <p id="guidance"></p>
         </header>
         <div role="group" class="quick" id="quick" aria-label="常看题目"></div>
+        <div id="compareTools" class="row" hidden>
+          <p id="compareNote" role="status"></p>
+          <div class="control">
+            <button class="soft" id="sharePair" hidden>复制双片链接</button>
+            <button
+              class="primary"
+              id="compareToggle"
+              aria-expanded="false"
+              aria-controls="filmB"
+            >
+              并排对比
+            </button>
+          </div>
+        </div>
         <div id="comparison">
-          <section id="film" aria-label="成片展示" hidden>
+          <section id="film" class="filmPane" aria-label="成片展示" hidden>
+            <label class="modelBar">
+              <span class="modelLabel">
+                <svg
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="m10 2 8 4-8 4-8-4 8-4ZM2 10l8 4 8-4M2 14l8 4 8-4" />
+                </svg>
+                制作模型
+              </span>
+              <span class="modelField">
+                <span id="provider" class="provider" aria-hidden="true"></span>
+                <select id="modelPick" aria-label="选择制作模型"></select>
+                <svg
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </span>
+            </label>
             <div class="stage">
-              <button id="playFilm" type="button">
+              <button id="playFilm" class="playFilm" type="button">
                 <img id="filmCover" alt="" hidden />
                 <span class="playbar">
                   <span class="playAction">
@@ -80,15 +125,20 @@
                     </svg>
                     播放成片
                   </span>
-                  <span id="duration"></span>
+                  <span id="duration" class="duration"></span>
                 </span>
               </button>
-              <div id="player" hidden></div>
+              <div id="player" class="player" hidden></div>
             </div>
             <div class="filmInfo">
-              <h2 id="filmTitle"></h2>
-              <select id="filmPick" aria-label="选择本题的成片" hidden></select>
-              <p id="filmCaption"></p>
+              <h2 id="filmTitle" class="filmTitle"></h2>
+              <select
+                id="filmPick"
+                class="filmPick"
+                aria-label="选择本题的成片"
+                hidden
+              ></select>
+              <p id="filmCaption" class="filmCaption"></p>
               <div class="filmActions">
                 <button type="button" id="shareFilm">复制对照链接</button>
                 <a id="watch" target="_blank" rel="noopener noreferrer"
@@ -98,6 +148,7 @@
             </div>
           </section>
           <article class="card">
+            <p id="modelCredit" hidden></p>
             <div class="row">
               <div id="tabs" role="group" aria-label="比较版本">
                 <button id="published" hidden>原始 Prompt</button>
@@ -170,6 +221,12 @@
             两个版本沿用相同的画质和盲评要求。发布作品时，请展示实际使用的输入。
           </p>
           <nav class="resources" aria-label="下载与源码">
+            <a
+              id="originalsDownload"
+              href="originals.txt"
+              download="成片原始-Prompt.txt"
+              >成片原始 Prompt ↓</a
+            >
             <a href="prompts.txt" download="全部场景-Prompt.txt"
               >全部 {{COUNT}} 题 ↓</a
             >

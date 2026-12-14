@@ -1,0 +1,10 @@
+{
+  "defaultModel": "gpt-6-3-astra-persistent",
+  "models": {
+    "gpt-6-3-astra-persistent": {
+      "provider": "OpenAI",
+      "name": "GPT-6.3 Astra",
+      "mode": "持续模式"
+    }
+  }
+}

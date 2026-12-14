@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "handbook.json"
+MODELS = ROOT / "data" / "models.json"
 VIDEOS = ROOT / "data" / "videos.json"
 SRC = ROOT / "src"
 DOCS = ROOT / "docs"
@@ -32,35 +33,78 @@ def video_id(value):
     return match[1], int(page[0])
 
 
-def attach_videos(rows, videos):
-    """Keep published prompts verbatim, independent of ongoing editorial changes."""
+def validate_models(catalog):
+    """Model IDs include the run mode. The default only controls presentation."""
+    models = catalog["models"]
+    if not isinstance(models, dict) or catalog.get("defaultModel") not in models:
+        raise ValueError("Unknown default model")
+    labels = set()
+    for key, spec in models.items():
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", key) or not isinstance(spec, dict):
+            raise ValueError(f"Invalid model: {key}")
+        for field in ("provider", "name", "mode"):
+            if field == "mode" and field not in spec:
+                continue
+            value = spec.get(field)
+            if not isinstance(value, str) or not value.strip() or value != value.strip():
+                raise ValueError(f"Invalid model {field}: {key}")
+        label = (spec["provider"], spec["name"], spec.get("mode"))
+        if label in labels:
+            raise ValueError(f"Duplicate model label: {key}")
+        labels.add(label)
+
+
+def attach_videos(rows, videos, models):
+    """A rerun can cite a verbatim input on the same topic, in either file order."""
     by_id = {row["id"]: row for row in rows}
     seen = set()
+    originals = {}
+    references = []
     for video in videos:
         topic = video["topic"]
         if type(topic) is not int or topic not in by_id:
             raise ValueError(f"Unknown video topic: {topic}")
         row = by_id[topic]
         bvid, page = video_id(video["url"])
-        if (topic, bvid, page) in seen:
+        key = (topic, bvid, page)
+        if key in seen:
             raise ValueError(f"Duplicate video for topic {topic}: {bvid} P{page}")
-        seen.add((topic, bvid, page))
-        item = {"bvid": bvid, "page": page}
+        seen.add(key)
+        model = video.get("model")
+        if not isinstance(model, str) or model not in models:
+            raise ValueError(f"Missing or unknown model for {bvid}: {model}")
+        item = {"bvid": bvid, "page": page, "model": model}
+        if "promptFrom" in video:
+            if "prompt" in video:
+                raise ValueError(f"Use only one of prompt and promptFrom for {bvid}")
+            references.append((item, (topic, *video_id(video["promptFrom"]))))
         for field in ("title", "caption", "duration", "prompt"):
             if field in video:
                 value = video[field]
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"Invalid video {field} for topic {topic}")
                 item[field] = value
+        if "prompt" in item:
+            originals[key] = item["prompt"]
         item.setdefault("title", row["title"])
         cover = f"covers/{bvid}.jpg"
         if (DOCS / cover).is_file():
             item["cover"] = cover
         row.setdefault("videos", []).append(item)
 
+    # Only direct references to an original are allowed. Resolve after validation
+    # so reordering records cannot create chains or change the selected input.
+    for item, key in references:
+        if key not in originals:
+            raise ValueError(f"promptFrom must point to a recorded original on the same topic: {key}")
+        item["prompt"] = originals[key]
 
-def prepare(source, videos=()):
+
+def prepare(source, videos=(), catalog=None):
     """Derive display fields and assemble both versions from one set of endings."""
+    if catalog is None:
+        catalog = json.loads(MODELS.read_text(encoding="utf-8"))
+    validate_models(catalog)
     groups, rows = [], []
     ids, slugs = set(), set()
     for index, group in enumerate(source["groups"]):
@@ -108,14 +152,16 @@ def prepare(source, videos=()):
         raise ValueError("Unknown topic ID in defaultTopic or shortcuts")
     collections = {}
     for slug, name in source.get("collections", {}).items():
-        if not re.fullmatch(r"[a-z][a-z0-9-]*", slug) or slug in ("anime", "prompts"):
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", slug) or slug in ("anime", "prompts", "originals"):
             raise ValueError(f"Invalid collection slug: {slug}")
         members = [r["id"] for r in rows if r["title"].startswith(f"《{name}》")]
         if not members:
             raise ValueError(f"Empty collection: {name}")
         collections[slug] = {"name": name, "ids": members}
-    attach_videos(rows, videos)
+    attach_videos(rows, videos, catalog["models"])
     return {
+        "models": catalog["models"],
+        "defaultModel": catalog["defaultModel"],
         "rows": rows,
         "groups": groups,
         "collections": collections,
@@ -130,6 +176,25 @@ def text_export(rows):
         f"{row['no']}　{row['title']}\n{row['rec']}{row['tail']}"
         for row in sorted(rows, key=lambda item: item["id"])
     ) + "\n"
+
+
+def originals_export(data):
+    """Keep one copy of each exact input, with all corresponding performances."""
+    blocks = []
+    for row in sorted(data["rows"], key=lambda item: item["id"]):
+        inputs = {}
+        for clip in row.get("videos", []):
+            if "prompt" not in clip:
+                continue
+            model = data["models"][clip["model"]]
+            label = " · ".join(model[k] for k in ("provider", "name", "mode") if k in model)
+            link = f"https://www.bilibili.com/video/{clip['bvid']}/"
+            if clip["page"] != 1:
+                link += f"?p={clip['page']}"
+            inputs.setdefault(clip["prompt"], []).append(f"{label}　{link}")
+        for prompt, credits in inputs.items():
+            blocks.append("\n".join([f"{row['no']}　{row['title']}", *credits, prompt]))
+    return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
 def render(data):
@@ -157,6 +222,7 @@ def render(data):
     files = {
         "index.html": template,
         "prompts.txt": text_export(rows),
+        "originals.txt": originals_export(data),
         "anime.txt": text_export(anime),
         ".nojekyll": "",
     }

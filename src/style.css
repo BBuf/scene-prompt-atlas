@@ -786,12 +786,14 @@ main {
   align-items: start;
   grid-template-columns: minmax(0, 1fr);
 }
-#film,
+.filmPane,
 .withFilm .card {
   min-width: 0;
 }
-#film {
+.filmPane {
   overflow: hidden;
+  container-type: inline-size;
+  scroll-margin-top: 12px;
   background: var(--white);
   border-radius: 14px;
   border: 1px solid #d5ddd3;
@@ -800,6 +802,131 @@ main {
   display: flex;
   flex-direction: column;
 }
+.modelBar,
+.modelLabel,
+.modelField {
+  display: flex;
+  align-items: center;
+}
+.modelBar {
+  gap: 14px;
+  padding: 11px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.modelLabel {
+  gap: 6px;
+  flex: none;
+  font-weight: 500;
+}
+.modelLabel svg {
+  color: var(--accent);
+  width: 17px;
+  height: 17px;
+}
+.modelField {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  color: var(--accent);
+  border: 1px solid #c9d8cc;
+  background: #f3f7f0;
+  border-radius: 8px;
+}
+.modelField:hover {
+  border-color: #8eb5a6;
+  background: #edf5eb;
+}
+.modelField:focus-within {
+  outline: 3px solid #cb8266;
+  outline-offset: 2px;
+}
+.provider {
+  font-size: 12px;
+  padding: 0 10px;
+  color: var(--muted);
+  border-right: 1px solid #c7d5c9;
+  max-width: 30%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.modelField select {
+  appearance: none;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+  padding: 7px 30px 7px 11px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.modelField svg {
+  position: absolute;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+#compareTools {
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--faint);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 550;
+}
+#compareTools button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.paired .card {
+  grid-column: 1/-1;
+}
+@container (min-width: 640px) {
+  .withFilm.paired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paired .card #tabs {
+    width: auto;
+  }
+  .paired .card #tabs button {
+    padding-inline: 14px;
+  }
+}
+@container (max-width: 440px) {
+  .modelBar {
+    gap: 10px;
+    padding: 10px 13px;
+  }
+  .provider {
+    display: none;
+  }
+  .modelField select {
+    font-size: 13px;
+  }
+}
+@container (max-width: 330px) {
+  .modelLabel svg {
+    display: none;
+  }
+  .modelBar {
+    padding-inline: 10px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .modelField select {
+    padding-inline: 8px 24px;
+  }
+  .modelField svg {
+    right: 6px;
+  }
+}
 .stage {
   position: relative;
   width: 100%;
@@ -807,10 +934,10 @@ main {
   background: #133731;
   overflow: hidden;
 }
-#playFilm,
-#filmCover,
-#player,
-#player iframe {
+.playFilm,
+.playFilm img,
+.player,
+.player iframe {
   display: block;
   position: absolute;
   inset: 0;
@@ -818,16 +945,16 @@ main {
   height: 100%;
   border: 0;
 }
-#playFilm {
+.playFilm {
   background: linear-gradient(150deg, #356d61, #122c29);
   color: white;
   text-align: left;
 }
-#playFilm:focus-visible {
+.playFilm:focus-visible {
   outline: 3px solid #ffc182;
   outline-offset: -4px;
 }
-#filmCover {
+.playFilm img {
   object-fit: cover;
 }
 .playbar {
@@ -846,10 +973,10 @@ main {
   width: 33px;
   height: 33px;
 }
-#playFilm:hover .playAction svg {
+.playFilm:hover .playAction svg {
   color: #ffdda5;
 }
-#duration {
+.duration {
   font-size: 13px;
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
@@ -861,13 +988,13 @@ main {
   flex-direction: column;
   justify-content: center;
 }
-#filmTitle {
+.filmTitle {
   font: 700 20px/1.45 var(--serif);
 }
-#filmTitle.bookTitle {
+.filmTitle.bookTitle {
   margin-left: -0.38em;
 }
-#filmPick {
+.filmPick {
   width: 100%;
   padding: 6px;
   border: 1px solid var(--faint);
@@ -875,7 +1002,7 @@ main {
   background: var(--white);
   border-radius: 6px;
 }
-#filmCaption {
+.filmCaption {
   color: var(--muted);
   font-size: 13px;
   margin-top: 4px;
@@ -948,7 +1075,7 @@ main {
   .filmInfo {
     padding: 12px 16px 10px;
   }
-  #filmTitle {
+  .filmTitle {
     font-size: 18px;
   }
 }
@@ -970,10 +1097,10 @@ main {
   .filmInfo {
     padding: 12px 15px 8px;
   }
-  #filmTitle {
+  .filmTitle {
     font-size: 18px;
   }
-  #filmCaption {
+  .filmCaption {
     font-size: 12px;
   }
   .playbar {
@@ -1010,9 +1137,18 @@ main {
 body.show #comparison {
   display: block;
 }
-body.show #film,
+body.show #compareTools,
+body.show .filmPane,
 body.show #emptyFilm {
   display: none;
+}
+body:not(.show) #modelCredit {
+  display: none;
+}
+body.show #modelCredit {
+  color: #bad7cb;
+  font-size: 14px;
+  letter-spacing: 0.03em;
 }
 body.show .card {
   display: block;

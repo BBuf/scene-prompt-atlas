@@ -1,6 +1,7 @@
 [
   {
     "topic": 23,
+    "model": "gpt-6-3-astra-persistent",
     "url": "https://www.bilibili.com/video/BV1vpCQzhELt/",
     "title": "《循水入画》第一段",
     "caption": "4K · 从正大光明到长春仙馆，走过前十二景",
@@ -9,6 +10,7 @@
   },
   {
     "topic": 50,
+    "model": "gpt-6-3-astra-persistent",
     "url": "https://www.bilibili.com/video/BV138CQzdEEs/",
     "title": "《门外》前 19 个镜头",
     "caption": "3K · 从云海中的浮空城到 A207 门口",

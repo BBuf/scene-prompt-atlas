@@ -1,0 +1,7 @@
+23　圆明园全园
+OpenAI · GPT-6.3 Astra · 持续模式　https://www.bilibili.com/video/BV1vpCQzhELt/
+对照《圆明园四十景图》全册和遗址水系，重建画中乾隆初年的整座圆明园，拍成一部实拍质感的三维电影。四十幅画，靠着哪些水路和园路才能连起来？让子 Agent 分段盲评样片，找出破绽，改完复看再交片。
+
+50　《灵笼》灯塔
+OpenAI · GPT-6.3 Astra · 持续模式　https://www.bilibili.com/video/BV138CQzdEEs/
+按《灵笼》的设定，给灯塔这座浮空城市做完整的内外建模，拍一部有实拍感的电影。上民和尘民推开家门，都能看见天吗？让子 Agent 分段盲评，修好破绽，复看后交付成片和模型。

@@ -1,8 +1,14 @@
 "use strict";
 
-const { rows, groups, shortcuts, defaultTopic, collections } = JSON.parse(
-  document.getElementById("atlas-data").textContent,
-);
+const {
+  rows,
+  groups,
+  shortcuts,
+  defaultTopic,
+  collections,
+  models,
+  defaultModel,
+} = JSON.parse(document.getElementById("atlas-data").textContent);
 const $ = (s) => document.getElementById(s),
   dom = (tag, cls, title) => {
     const n = document.createElement(tag);
@@ -13,21 +19,57 @@ const $ = (s) => document.getElementById(s),
 const byId = new Map(rows.map((x) => [x.id, x]));
 const series = new Map(Object.entries(collections));
 const filmed = rows.filter((row) => row.videos?.length);
+const pairs = new Map();
+for (const row of filmed) {
+  // A topic can have several inputs. Prefer one recorded with the default model.
+  for (const a of [defaultFilm(row), ...row.videos]) {
+    const b = row.videos.find((v) => comparable(a, v));
+    if (b) {
+      pairs.set(row.id, { clip: filmKey(a), pair: filmKey(b) });
+      break;
+    }
+  }
+}
+$("originalsDownload").hidden = !filmed.some((row) =>
+  row.videos.some((v) => v.prompt),
+);
 const allTopics = -1,
-  filmsOnly = -2;
+  filmsOnly = -2,
+  pairsOnly = -3;
 const regularNote = $("footnote").textContent.trim();
 let picked = null,
   film,
+  partner,
   mode = "proposal",
   matches = rows,
   toastTimer,
   filter = allTopics;
 
 function option(el, label, value) {
-  el.add(new Option(label, String(value)));
+  el.append(new Option(label, String(value)));
+}
+function modelName(id) {
+  const { name, mode } = models[id];
+  return mode ? name + " · " + mode : name;
+}
+function credit(video) {
+  return models[video.model].provider + " · " + modelName(video.model);
+}
+function searchKey(text) {
+  // Let "GPT6.3 Astra" find "GPT-6.3 Astra" without normalizing stored prompts.
+  return text.toLowerCase().replace(/[\s·-]+/g, "");
+}
+function filmTerms(video) {
+  return [video.title, video.bvid, credit(video)].join(" ");
+}
+function searchedFilm(row) {
+  const q = searchKey($("search").value);
+  if (!q) return;
+  return row.videos?.find((v) => searchKey(filmTerms(v)).includes(q));
 }
 option($("kind"), "全部题材 · " + rows.length, allTopics);
 if (filmed.length) option($("kind"), "有成片 · " + filmed.length, filmsOnly);
+if (pairs.size) option($("kind"), "可对比 · " + pairs.size, pairsOnly);
 for (const [slug, group] of series) {
   const label = "《" + group.name + "》";
   option($("kind"), label + " · " + group.ids.length, slug);
@@ -84,25 +126,25 @@ function setFilter(i) {
   makeList();
 }
 function makeList() {
-  const q = $("search").value.trim().toLowerCase();
+  const q = searchKey($("search").value);
   matches = rows.filter(
     (x) =>
       (filter === allTopics ||
         x.group === filter ||
         series.get(filter)?.ids.includes(x.id) ||
-        (filter === filmsOnly && x.videos)) &&
-      [
-        x.no,
-        x.title,
-        x.nav,
-        x.meta,
-        x.key,
-        groups[x.group].name,
-        ...(x.videos || []).map((v) => v.title + " " + v.bvid),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
+        (filter === filmsOnly && x.videos) ||
+        (filter === pairsOnly && pairs.has(x.id))) &&
+      searchKey(
+        [
+          x.no,
+          x.title,
+          x.nav,
+          x.meta,
+          x.key,
+          groups[x.group].name,
+          ...(x.videos || []).map(filmTerms),
+        ].join(" "),
+      ).includes(q),
   );
   const list = $("list"),
     menu = $("mobilePick");
@@ -160,80 +202,213 @@ function message(s) {
   $("msg").hidden = false;
   toastTimer = setTimeout(hideToast, 1900);
 }
-// The handbook stays local until someone explicitly chooses to play a film.
-function stopPlayer() {
-  $("player").replaceChildren();
-  $("player").hidden = true;
-  $("playFilm").hidden = false;
+// Both players use the same markup. Give the second copy unique IDs before
+// inserting it, and leave the original player and its links addressable.
+function filmPane(root, suffix) {
+  const pane = { root };
+  root.id = "film" + suffix;
+  for (const node of root.querySelectorAll("[id]")) {
+    pane[node.id] = node;
+    node.id += suffix;
+  }
+  pane.filmCover.onerror = () => {
+    pane.filmCover.hidden = true;
+  };
+  return pane;
+}
+const first = filmPane($("film"), "");
+const second = filmPane(first.root.cloneNode(true), "B");
+first.root.after(second.root);
+second.root.setAttribute("aria-label", "对比成片");
+second.modelPick.setAttribute("aria-label", "选择对比模型");
+second.filmPick.setAttribute("aria-label", "选择对比成片");
+
+function stopPlayer(pane) {
+  pane.player.replaceChildren();
+  pane.player.hidden = true;
+  pane.playFilm.hidden = false;
 }
 
-function playFilm() {
-  if (!film || $("player").firstChild) return;
+// The handbook stays local until the visitor plays an individual film.
+function playFilm(pane, video) {
+  if (!video || pane.player.firstChild) return;
   const src = new URL("https://player.bilibili.com/player.html");
   src.search = new URLSearchParams({
-    bvid: film.bvid,
-    p: film.page,
+    bvid: video.bvid,
+    p: video.page,
     autoplay: 1,
     danmaku: 0,
   });
   const frame = dom("iframe");
-  frame.title = "B 站播放器 · " + film.title;
+  frame.title = "B 站播放器 · " + credit(video) + " · " + video.title;
   frame.allow = "autoplay; fullscreen; picture-in-picture";
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
   frame.src = src.href;
-  $("playFilm").hidden = true;
-  $("player").hidden = false;
-  $("player").replaceChildren(frame);
+  pane.playFilm.hidden = true;
+  pane.player.hidden = false;
+  pane.player.replaceChildren(frame);
   frame.focus({ preventScroll: true });
-  // On a phone, bring the player and the text below it into the same viewport.
-  const spread = $("comparison");
-  const bounds = spread.getBoundingClientRect();
-  if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-    spread.scrollIntoView({ block: "start" });
-  }
+  const target = partner ? pane.root : $("comparison");
+  const bounds = target.getBoundingClientRect();
+  if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+    target.scrollIntoView({ block: "start" });
 }
 
 function filmKey(video) {
   return video.bvid + (video.page === 1 ? "" : "-p" + video.page);
 }
+function defaultFilm(row) {
+  return row.videos?.find((v) => v.model === defaultModel) || row.videos?.[0];
+}
 
-function setFilm(row, video) {
-  stopPlayer();
+// Even a one-character change starts a separate group. Missing inputs cannot
+// establish equality. Every caller supplies clips from one topic only.
+function samePrompt(a, b) {
+  return !!a?.prompt && a.prompt === b?.prompt;
+}
+function comparable(a, b) {
+  return samePrompt(a, b) && a.model !== b.model;
+}
+
+function switchFilm(pane, clip) {
+  if (!clip) return;
+  let a = pane === first ? clip : film;
+  let b = pane === second ? clip : partner;
+  if (b && a.model === b.model && samePrompt(a, b)) {
+    // Choosing the opposite model swaps the two recordings, including takes.
+    [a, b] = [partner, film];
+  }
+  activate(picked, {
+    clip: filmKey(a),
+    pair: comparable(a, b) ? filmKey(b) : null,
+    noScroll: true,
+  });
+}
+
+function setChoices(pane, video, peers, videos) {
+  // The model selector never changes the actual prompt.
+  pane.modelPick.replaceChildren();
+  const providers = new Map();
+  for (const id of new Set(peers.map((v) => v.model))) {
+    const provider = models[id].provider;
+    if (!providers.has(provider)) {
+      const group = dom("optgroup");
+      group.label = provider;
+      providers.set(provider, group);
+      pane.modelPick.append(group);
+    }
+    option(providers.get(provider), modelName(id), id);
+  }
+  pane.provider.textContent = models[video.model].provider;
+  pane.modelPick.value = video.model;
+  pane.modelPick.onchange = () =>
+    switchFilm(
+      pane,
+      peers.find((v) => v.model === pane.modelPick.value),
+    );
+
+  // Other takes (and other inputs on the primary card) stay reachable without
+  // being counted as additional models for the current original.
+  const takes = peers.filter((v) => v.model === video.model);
+  const others = pane === first ? videos.filter((v) => !peers.includes(v)) : [];
+  pane.filmPick.replaceChildren();
+  pane.filmPick.hidden = takes.length === 1 && !others.length;
+  pane.filmTitle.hidden = !pane.filmPick.hidden;
+  if (pane.filmPick.hidden) return;
+  const addClips = (clips, label) => {
+    if (!clips.length) return;
+    const group = dom("optgroup");
+    group.label = label;
+    for (const clip of clips) {
+      const part = clip.page > 1 ? " · P" + clip.page : "";
+      const detail = clips === others ? " · " + modelName(clip.model) : "";
+      const duplicate = clips.some(
+        (v) => v !== clip && v.title === clip.title && v.page === clip.page,
+      );
+      const id = duplicate ? " · " + clip.bvid : "";
+      option(group, clip.title + part + detail + id, filmKey(clip));
+    }
+    pane.filmPick.append(group);
+  };
+  addClips(takes, "当前模型与输入");
+  addClips(others, "本题其他记录（输入不同或未收录）");
+  pane.filmPick.value = filmKey(video);
+  pane.filmPick.onchange = () =>
+    switchFilm(
+      pane,
+      videos.find((v) => filmKey(v) === pane.filmPick.value),
+    );
+}
+
+function setPane(pane, video, previous, peers, videos) {
+  pane.root.hidden = !video;
+  pane.shareFilm.textContent = partner ? "复制单片链接" : "复制对照链接";
+  if (previous === video) return;
+  stopPlayer(pane);
+  pane.filmCover.hidden = true;
+  pane.filmCover.removeAttribute("src");
+  pane.watch.removeAttribute("href");
+  if (!video) {
+    pane.filmPick.replaceChildren();
+    pane.modelPick.replaceChildren();
+    pane.playFilm.onclick = pane.shareFilm.onclick = null;
+    return;
+  }
+  setChoices(pane, video, peers, videos);
+  const page = video.page === 1 ? "" : "?p=" + video.page;
+  pane.watch.href = "https://www.bilibili.com/video/" + video.bvid + "/" + page;
+  pane.playFilm.setAttribute(
+    "aria-label",
+    "播放成片 " + video.title + " · " + modelName(video.model),
+  );
+  pane.playFilm.onclick = () => playFilm(pane, video);
+  pane.shareFilm.onclick = () => shareFilm(video);
+  pane.filmTitle.textContent = video.title;
+  pane.filmTitle.classList.toggle("bookTitle", video.title.startsWith("《"));
+  pane.filmCaption.textContent = video.caption || "";
+  pane.filmCaption.hidden = !video.caption;
+  pane.duration.textContent = video.duration || "";
+  if (video.cover) {
+    pane.filmCover.src = video.cover;
+    pane.filmCover.hidden = false;
+  }
+}
+
+function setFilm(row, video, other) {
+  const peers = (row.videos || []).filter(
+    (v) => v === video || samePrompt(video, v),
+  );
+  const count = new Set(peers.map((v) => v.model)).size;
+  const previous = film,
+    previousPartner = partner;
   film = video;
+  partner = other;
+  setPane(first, film, previous, peers, row.videos);
+  setPane(second, partner, previousPartner, peers, row.videos);
   $("comparison").classList.toggle("withFilm", !!film);
-  $("film").hidden = !film;
+  $("comparison").classList.toggle("paired", !!partner);
   $("emptyFilm").hidden = !!film;
   $("published").hidden = !film?.prompt;
-  $("filmPick").replaceChildren();
-  $("filmCover").hidden = true;
-  $("filmCover").removeAttribute("src");
-  $("watch").removeAttribute("href");
-  $("footnote").textContent = regularNote;
-  if (!film) return;
-
-  const page = film.page === 1 ? "" : "?p=" + film.page;
-  $("watch").href = "https://www.bilibili.com/video/" + film.bvid + "/" + page;
-  $("playFilm").setAttribute("aria-label", "播放成片 " + film.title);
-  $("filmTitle").textContent = film.title;
-  $("filmTitle").classList.toggle("bookTitle", film.title.startsWith("《"));
-  $("filmTitle").hidden = row.videos.length > 1;
-  $("filmPick").hidden = row.videos.length === 1;
-  if (row.videos.length > 1) {
-    for (const clip of row.videos)
-      option($("filmPick"), clip.title, filmKey(clip));
-    $("filmPick").value = filmKey(film);
-  }
-  $("filmCaption").textContent = film.caption || "";
-  $("filmCaption").hidden = !film.caption;
-  $("duration").textContent = film.duration || "";
-  if (film.cover) {
-    $("filmCover").src = film.cover;
-    $("filmCover").hidden = false;
-  }
-  $("footnote").textContent = film.prompt
-    ? "原始 Prompt 取自本片的 B 站简介。手册原版和建议版供创作时参考。"
-    : "这条视频的原始 Prompt 暂未收录。页面展示的是手册中的参考版本。";
+  $("compareTools").hidden = count < 2;
+  $("compareNote").textContent =
+    count > 1 ? "同一条原始 Prompt · " + count + " 种模型配置" : "";
+  $("compareToggle").textContent = partner ? "收起对比" : "并排对比";
+  $("compareToggle").setAttribute("aria-expanded", String(!!partner));
+  $("sharePair").hidden = !partner;
+  $("compareToggle").onclick = () => {
+    const candidate = !partner && peers.find((v) => comparable(film, v));
+    activate(picked, {
+      clip: filmKey(film),
+      pair: candidate ? filmKey(candidate) : null,
+      noScroll: true,
+    });
+  };
+  $("footnote").textContent = !film
+    ? regularNote
+    : film.prompt
+      ? "原始 Prompt 保留制作时的输入。同一条输入有多个模型的成片时，可以切换或并排观看。"
+      : "这条视频的原始 Prompt 暂未收录。页面展示的是手册中的参考版本。";
 }
 
 function defaultMode(video) {
@@ -244,6 +419,10 @@ function draw() {
   const x = byId.get(picked);
   const published = mode === "published";
   const orig = mode === "original";
+  $("modelCredit").hidden = !published;
+  $("modelCredit").textContent = published
+    ? [film, partner].filter(Boolean).map(credit).join("　/　")
+    : "";
   for (const tab of ["published", "original", "proposal"]) {
     $(tab).setAttribute("aria-pressed", String(mode === tab));
   }
@@ -261,7 +440,9 @@ function draw() {
   }
   $("counter").textContent = Array.from($("prompt").textContent).length + " 字";
   const note = published
-    ? "B 站简介原文"
+    ? partner
+      ? "两片共用原始输入"
+      : "本片实际输入"
     : x.unchanged
       ? "手册两版相同"
       : film
@@ -275,10 +456,14 @@ function draw() {
 function activate(id, opts = {}) {
   const x = byId.get(id);
   if (!x) return;
-  const video =
-    x.videos?.find((v) => filmKey(v) === opts.clip) || x.videos?.[0];
-  const changed = picked !== id || film !== video;
-  if (changed) setFilm(x, video);
+  if (filter === pairsOnly && !opts.clip) opts = { ...opts, ...pairs.get(id) };
+  const pinned = x.videos?.find((v) => filmKey(v) === opts.clip);
+  const video = pinned || searchedFilm(x) || defaultFilm(x);
+  const other =
+    pinned &&
+    x.videos.find((v) => filmKey(v) === opts.pair && comparable(pinned, v));
+  const changed = picked !== id || film !== video || partner !== other;
+  if (changed) setFilm(x, video, other);
   if (opts.version) mode = opts.version;
   else if (changed || opts.reset) mode = defaultMode(video);
   picked = id;
@@ -307,13 +492,16 @@ function activate(id, opts = {}) {
   if (!opts.noHash) updateHash();
 }
 
-// Short topic links open the first published film. Clip links survive reordering.
-function linkHash(pinFilm = false) {
+// A BV number plus part pins one run, even after the default model changes.
+function filmPath(video, other) {
+  return "/" + filmKey(video) + (other ? "~" + filmKey(other) : "");
+}
+function linkHash() {
   const row = byId.get(picked);
   const clip =
-    film && (pinFilm || film !== row.videos[0]) ? "/" + filmKey(film) : "";
-  const version = pinFilm || mode === defaultMode(film) ? "" : "/" + mode;
-  const prefix = !pinFilm && series.has(filter) ? filter + "/" : "";
+    partner || film !== defaultFilm(row) ? filmPath(film, partner) : "";
+  const version = mode === defaultMode(film) ? "" : "/" + mode;
+  const prefix = series.has(filter) ? filter + "/" : "";
   return "#" + prefix + row.no + clip + version;
 }
 
@@ -332,7 +520,7 @@ function openHash() {
   const collection = series.get(parts[0]);
   const group = collection ? parts.shift() : allTopics;
   const match =
-    /^([0-9]+)(?:\/(BV[0-9A-Za-z]{10}(?:-p[0-9]+)?))?(?:\/(original|proposal))?$/.exec(
+    /^([0-9]+)(?:\/(BV[0-9A-Za-z]{10}(?:-p[0-9]+)?)(?:~(BV[0-9A-Za-z]{10}(?:-p[0-9]+)?))?)?(?:\/(original|proposal))?$/.exec(
       parts.join("/"),
     );
   const valid =
@@ -344,7 +532,8 @@ function openHash() {
     noHash: true,
     reset: true,
     clip: valid && match[2],
-    version: valid && match[3],
+    pair: valid && match[3],
+    version: valid && match[4],
   });
 }
 
@@ -388,6 +577,12 @@ $("search").oninput = () => {
   makeList();
   if (matches.length && !matches.some((x) => x.id === picked))
     activate(matches[0].id, { noScroll: true });
+  else if (
+    film &&
+    searchedFilm(byId.get(picked)) &&
+    !searchKey(filmTerms(film)).includes(searchKey($("search").value))
+  )
+    activate(picked, { noScroll: true });
   else if (leavingSeries) updateHash();
 };
 $("search").onkeydown = (e) => {
@@ -409,26 +604,25 @@ $("kind").onchange = () => {
 $("mobilePick").onchange = () => activate(+$("mobilePick").value);
 $("back").onclick = () => step(-1);
 $("next").onclick = () => step(1);
-$("playFilm").onclick = playFilm;
-$("filmCover").onerror = () => {
-  $("filmCover").hidden = true;
-};
-$("filmPick").onchange = () =>
-  activate(picked, { clip: $("filmPick").value, noScroll: true });
 $("browseFilms").onclick = () => {
   setFilter(filmsOnly);
   if (matches.length) activate(matches[0].id);
 };
-$("shareFilm").onclick = () => {
-  if (!film) return;
+function shareFilm(video, other) {
+  if (!video) return;
   const url =
     location.protocol === "file:"
       ? new URL("https://bbuf.github.io/scene-prompt-atlas/")
       : new URL(location.href);
   url.search = "";
-  url.hash = linkHash(true);
-  copy("shareFilm", "已复制成片与原始 Prompt 的链接", url.href);
-};
+  url.hash = "#" + byId.get(picked).no + filmPath(video, other);
+  copy(
+    "shareFilm",
+    other ? "已复制两部成片的对比链接" : "已复制成片对照链接",
+    url.href,
+  );
+}
+$("sharePair").onclick = () => shareFilm(film, partner);
 $("published").onclick = () => selectVersion("published");
 $("proposal").onclick = () => selectVersion("proposal");
 $("original").onclick = () => selectVersion("original");
@@ -450,7 +644,10 @@ addEventListener("keydown", (e) => {
 addEventListener("hashchange", openHash);
 openHash();
 function display(enable) {
-  if (enable) stopPlayer();
+  if (enable) {
+    stopPlayer(first);
+    stopPlayer(second);
+  }
   document.body.classList.toggle("show", enable);
   (enable ? $("exit") : $("present")).focus({ preventScroll: true });
   window.scrollTo(0, 0);

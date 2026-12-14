@@ -4,13 +4,14 @@ import json
 import re
 import unittest
 
-from scripts.build import DATA, DOCS, VIDEOS, prepare, render, video_id
+from scripts.build import DATA, DOCS, MODELS, VIDEOS, prepare, render, video_id
 
 
 class HandbookTests(unittest.TestCase):
     def setUp(self):
         self.source = json.loads(DATA.read_text(encoding="utf-8"))
         self.videos = json.loads(VIDEOS.read_text(encoding="utf-8"))
+        self.catalog = json.loads(MODELS.read_text(encoding="utf-8"))
         self.data = prepare(self.source, self.videos)
         self.files = render(self.data)
 
@@ -68,7 +69,7 @@ class HandbookTests(unittest.TestCase):
         self.assertEqual(self.files["fanren.txt"], "\n\n".join(expected) + "\n")
 
     def test_collection_cannot_replace_an_existing_download(self):
-        for slug in ("../home", "prompts", "anime", "56"):
+        for slug in ("../home", "prompts", "anime", "originals", "56"):
             self.source["collections"] = {slug: "凡人修仙传"}
             with self.subTest(slug=slug), self.assertRaisesRegex(ValueError, "Invalid collection"):
                 prepare(self.source)
@@ -88,6 +89,11 @@ class HandbookTests(unittest.TestCase):
             with self.subTest(topic=topic):
                 film = next(v for v in rows[topic]["videos"] if v["bvid"] == bvid)
                 submitted = next(v for v in self.videos if bvid in v["url"])
+                self.assertEqual(self.data["models"][film["model"]], {
+                    "provider": "OpenAI", "name": "GPT-6.3 Astra", "mode": "持续模式",
+                })
+                self.assertIn(film["prompt"], self.files["originals.txt"])
+                self.assertIn(submitted["url"], self.files["originals.txt"])
                 self.assertEqual(film["prompt"], submitted["prompt"])
                 self.assertIn(original_line, film["prompt"])
                 self.assertNotIn(original_line, self.files["prompts.txt"])
@@ -108,13 +114,14 @@ class HandbookTests(unittest.TestCase):
                 video_id(invalid)
 
     def test_new_videos_can_be_added_without_changing_the_handbook(self):
-        bare = {"topic": 28, "url": "BV1234567890"}
-        part = {"topic": 28, "url": "https://www.bilibili.com/video/BV1234567890/?p=2"}
+        bare = {"topic": 28, "url": "BV1234567890", "model": self.data["defaultModel"]}
+        part = dict(bare, url="https://www.bilibili.com/video/BV1234567890/?p=2")
         data = prepare(self.source, [bare, part])
         row = next(row for row in data["rows"] if row["id"] == 28)
         self.assertEqual([v["page"] for v in row["videos"]], [1, 2])
         self.assertNotIn("prompt", row["videos"][0])
         self.assertNotIn("cover", row["videos"][0])
+        self.assertEqual(render(data)["originals.txt"], "")
         with self.assertRaisesRegex(ValueError, "Duplicate video"):
             prepare(self.source, [bare, bare])
         with self.assertRaisesRegex(ValueError, "Unknown video topic"):
@@ -122,10 +129,64 @@ class HandbookTests(unittest.TestCase):
 
     def test_video_text_is_inert(self):
         text = "</script><script>example()</script> & <!-- SCRIPT -->"
-        data = prepare(self.source, [{"topic": 28, "url": "BV1234567890", "prompt": text}])
+        video = {"topic": 28, "url": "BV1234567890", "prompt": text,
+                 "model": self.data["defaultModel"]}
+        data = prepare(self.source, [video])
         page = render(data)["index.html"]
         self.assertNotIn(text, page)
         self.assertNotIn("<iframe", page)
+
+    def test_model_identity_does_not_follow_the_display_default(self):
+        self.catalog["models"]["other"] = {"provider": "Example", "name": "Test"}
+        self.catalog["defaultModel"] = "other"
+        data = prepare(self.source, self.videos, self.catalog)
+        self.assertEqual(data["defaultModel"], "other")
+        self.assertEqual(render(data)["originals.txt"], self.files["originals.txt"])
+        for invalid in (None, "unregistered"):
+            with self.subTest(model=invalid), self.assertRaisesRegex(ValueError, "unknown model"):
+                prepare(self.source, [dict(self.videos[0], model=invalid)])
+
+    def test_bad_model_catalog_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "default model"):
+            prepare(self.source, [], dict(self.catalog, defaultModel="missing"))
+        spec = self.catalog["models"][self.catalog["defaultModel"]]
+        for invalid in (spec, dict(spec, name=""), dict(spec, mode=" "),
+                        {"name": "Example"}, dict(spec, provider=None)):
+            self.catalog["models"]["other"] = invalid
+            with self.subTest(spec=invalid), self.assertRaisesRegex(ValueError, "model"):
+                prepare(self.source, [], self.catalog)
+
+    def test_rerun_preserves_exact_prompt_and_multipart_reference(self):
+        self.catalog["models"]["other"] = {"provider": "Example", "name": "Test"}
+        text = " 第一行。\n第二行？ "
+        original = {"topic": 50, "model": self.data["defaultModel"], "prompt": text,
+                    "url": "https://www.bilibili.com/video/BV1234567890/?p=2"}
+        rerun = {"topic": 50, "url": "BV9876543210", "model": "other",
+                 "promptFrom": original["url"]}
+        changed = dict(original, url="BV1111111111", prompt=text.replace("？", "！"))
+        data = prepare(self.source, [rerun, original, changed], self.catalog)
+        row = next(t for t in data["rows"] if t["id"] == 50)
+        self.assertEqual([v["prompt"] for v in row["videos"]], [text, text, changed["prompt"]])
+        export = render(data)["originals.txt"]
+        self.assertEqual(export.count(text), 1)
+        self.assertEqual(export.count(changed["prompt"]), 1)
+        self.assertIn(original["url"], export)
+        self.assertIn("Example · Test　https://www.bilibili.com/video/BV9876543210/", export)
+
+    def test_rerun_cannot_inherit_missing_or_ambiguous_originals(self):
+        base = {"topic": 23, "model": self.data["defaultModel"], "url": "BV1234567890"}
+        copy = dict(base, url="BV9876543210", promptFrom=base["url"])
+        for clips in (
+            [copy],
+            [base, copy],
+            [dict(base, prompt="原文"), dict(copy, topic=50)],
+            [dict(base, prompt="原文"), dict(copy, prompt="改写")],
+            [dict(base, prompt="原文"), copy,
+             dict(copy, url="BV1111111111", promptFrom=copy["url"])],
+            [dict(base, promptFrom=copy["url"]), copy],
+        ):
+            with self.subTest(clips=clips), self.assertRaisesRegex(ValueError, "promptFrom"):
+                prepare(self.source, clips)
 
     def test_stale_shortcut_fails(self):
         self.source["shortcuts"].append({"id": -1, "label": "Missing"})
