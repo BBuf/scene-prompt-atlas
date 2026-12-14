@@ -21,10 +21,12 @@ class HandbookTests(unittest.TestCase):
 
     def test_established_links_and_prompts(self):
         topics = {t["id"]: t for t in self.data["rows"]}
-        self.assertTrue(set(range(1, 65)).issubset(topics))
+        self.assertTrue(set(range(1, 66)).issubset(topics))
         self.assertEqual(topics[23]["title"], "圆明园全园")
         self.assertEqual(topics[28]["title"], "《滕王阁序》")
         self.assertEqual(topics[55]["title"], "《秦时明月》墨家机关城")
+        self.assertEqual(topics[65]["title"], "《剑来》白玉京")
+        self.assertEqual(self.data["groups"][topics[65]["group"]]["slug"], "anime")
         quality = self.source["quality"]
         for row in topics.values():
             with self.subTest(topic=row["no"]):

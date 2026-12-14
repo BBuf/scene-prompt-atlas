@@ -1,6 +1,6 @@
 # 用 GPT 复原 · 场景 Prompt 手册
 
-[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载全部 64 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 16 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
+[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载全部 65 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 17 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
 
 ## 对照原始 Prompt 和成片
 
@@ -11,13 +11,13 @@
 | [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
 | 从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) |
 
-手册共收录 64 个选题。目录里带播放标记的题目已有成片，按题材筛选时选「有成片」即可集中查看。其他选题可以先看手册里的两版 Prompt、修改理由和样片检查建议。
+手册共收录 65 个选题。目录里带播放标记的题目已有成片，按题材筛选时选「有成片」即可集中查看。其他选题可以先看手册里的两版 Prompt、修改理由和样片检查建议。
 
 ## 从一题开始
 
 | 题材 | 选题数 | 示例 |
 | --- | ---: | --- |
-| 动漫建筑 | 16 | [龙骨村](https://bbuf.github.io/scene-prompt-atlas/#49) · [灯塔](https://bbuf.github.io/scene-prompt-atlas/#50) · [墨家机关城](https://bbuf.github.io/scene-prompt-atlas/#55) |
+| 动漫建筑 | 17 | [龙骨村](https://bbuf.github.io/scene-prompt-atlas/#49) · [灯塔](https://bbuf.github.io/scene-prompt-atlas/#50) · [墨家机关城](https://bbuf.github.io/scene-prompt-atlas/#55) · [《剑来》白玉京](https://bbuf.github.io/scene-prompt-atlas/#65) |
 | 古建与城市 | 23 | [老伦敦桥](https://bbuf.github.io/scene-prompt-atlas/#03) · [盛唐长安](https://bbuf.github.io/scene-prompt-atlas/#24) |
 | 画卷与园林 | 3 | [《清明上河图》全卷](https://bbuf.github.io/scene-prompt-atlas/#02) · [圆明园全园](https://bbuf.github.io/scene-prompt-atlas/#23) |
 | 诗文意境 | 7 | [《滕王阁序》](https://bbuf.github.io/scene-prompt-atlas/#28) · [《前赤壁赋》](https://bbuf.github.io/scene-prompt-atlas/#30) |
@@ -26,7 +26,7 @@
 | 原创想象 | 5 | [火星第一家菜市场](https://bbuf.github.io/scene-prompt-atlas/#48) |
 
 - 按作品、地点或编号搜索。用左右方向键在当前结果中切换题目。
-- 点「手册原版」或「建议版」查看差异。57 题调整了开头，7 题沿用原句。可以分别复制全文、开头和复审建议。
+- 点「手册原版」或「建议版」查看差异。58 题调整了开头，7 题沿用原句。可以分别复制全文、开头和复审建议。
 - 点「展示」隐藏目录和说明，按 `Esc` 退出。公开作品时，建议展示实际使用过的输入。
 - 分享地址栏里的链接会保留题号和版本。可对照 [龙骨村原版](https://bbuf.github.io/scene-prompt-atlas/#49/original) 和 [建议版](https://bbuf.github.io/scene-prompt-atlas/#49)。
 - 「复制对照链接」会固定到当前这条视频和对应的原始 Prompt。以后同题发布新片，旧链接仍能定位到这条视频。
