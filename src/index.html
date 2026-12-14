@@ -6,7 +6,7 @@
     <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
     <meta
       name="description"
-      content="浏览 {{COUNT}} 个建筑、历史、诗文、动漫和家乡实景选题，查看实际使用的模型、原始 Prompt 和 B 站成片。同一条 Prompt 有多个模型的作品时，可以并排观看。"
+      content="浏览 {{COUNT}} 个建筑、历史、诗文、动漫和家乡实景选题，查看每题的建议版 Prompt 和片长，对照 B 站成片与实际输入。同一条 Prompt 有多个模型的作品时，可以并排观看。"
     />
     <meta name="theme-color" content="#115e50" />
     <link
@@ -166,17 +166,16 @@
               <span id="fixedLabel" hidden></span>
               <div id="tabs" role="group" aria-label="比较版本">
                 <button id="published" hidden>原始 Prompt</button>
-                <button id="proposal">建议版</button
-                ><button id="original">手册原版</button>
+                <button id="proposal">建议版</button>
               </div>
-              <span id="label">PROMPT</span>
+              <span id="label" hidden></span>
             </div>
             <!-- prettier-ignore -->
             <p id="prompt" aria-live="polite"><span id="lead"></span><span id="tail"></span></p>
             <div class="row copier">
               <div><span id="counter"></span><span id="details"></span></div>
               <div class="control">
-                <button class="soft" id="copyLead">复制开头</button
+                <button class="soft" id="copyLead">复制首段</button
                 ><button class="primary" id="copyAll">
                   <svg viewBox="0 0 20 20" aria-hidden="true">
                     <g stroke="currentColor" stroke-width="1.5" fill="none">
@@ -217,7 +216,7 @@
         </div>
         <div class="notes">
           <section>
-            <h3 id="whyTitle">为什么这样改</h3>
+            <h3 id="whyTitle">场景重点</h3>
             <p id="why"></p>
           </section>
           <section>
@@ -226,13 +225,13 @@
           </section>
         </div>
         <details id="reviewPanel">
-          <summary>可选 · 把原作核对和盲评分开</summary>
+          <summary>单独复审样片</summary>
           <p id="review"></p>
           <button class="soft" id="copyReview">复制复审建议</button>
         </details>
         <footer>
           <p id="footnote">
-            两个版本沿用相同的画质和盲评要求。发布作品时，请展示实际使用的输入。
+            建议版中的片长供制作时参考。发布作品时，请展示实际使用的输入。
           </p>
           <nav class="resources" aria-label="下载与源码">
             <a
@@ -242,7 +241,7 @@
               >成片原始 Prompt ↓</a
             >
             <a href="prompts.txt" download="全部场景-Prompt.txt"
-              >全部 {{COUNT}} 题 ↓</a
+              >全部 {{COUNT}} 题建议版 ↓</a
             >
             <a
               id="animeDownload"

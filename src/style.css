@@ -1037,9 +1037,6 @@ main {
 .filmActions a {
   font-weight: 550;
 }
-.withFilm #label {
-  display: none;
-}
 .withFilm .card {
   display: flex;
   flex-direction: column;
@@ -1049,7 +1046,7 @@ main {
   width: 100%;
 }
 .withFilm #tabs button {
-  flex: auto;
+  flex: 1 1 0;
   white-space: nowrap;
   padding-inline: 7px;
 }
@@ -1178,4 +1175,42 @@ body.show #prompt {
   font-size: clamp(19px, 2.2vw, 34px);
   line-height: 1.8;
   font-weight: 500;
+}
+
+/* Long, two-paragraph suggestions share the same line breaks as the TXT export. */
+.suggested #prompt {
+  white-space: pre-wrap;
+  text-wrap: pretty;
+  font-size: clamp(16px, 1.8cqi, 20px);
+  font-weight: 500;
+  line-height: 1.8;
+}
+.suggested .copier {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggested #label {
+  display: block;
+  letter-spacing: 0.03em;
+  font-family: inherit;
+}
+.withFilm.suggested .card > .row:first-of-type {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.withFilm.suggested #prompt {
+  margin-top: 8px;
+  font-size: clamp(16px, 1.55cqi, 18px);
+}
+@container (min-width: 806px) {
+  .withFilm.suggested:not(.paired) .filmPane {
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+}
+body.show .suggested #prompt {
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.7;
+  text-wrap: pretty;
 }

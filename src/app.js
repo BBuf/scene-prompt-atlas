@@ -84,12 +84,8 @@ for (const [slug, group] of series) {
           id,
           {
             ...row,
-            lead: prompt,
-            rec: prompt,
-            tail: "",
-            verbatim: true,
-            unchanged: true,
-            reason: focus,
+            fixedPrompt: prompt,
+            focus,
             videos: videos?.length ? videos : undefined,
           },
         ];
@@ -437,13 +433,13 @@ function setFilm(row, video, other) {
       noScroll: true,
     });
   };
-  $("footnote").textContent = !film
-    ? row.verbatim
-      ? "复制全文会保留原文，不会附加手册的通用结尾。"
-      : regularNote
-    : film.prompt
-      ? "原始 Prompt 保留制作时的输入。同一条输入有多个模型的成片时，可以切换或并排观看。"
-      : "这条视频的原始 Prompt 暂未收录。页面展示的是手册中的参考版本。";
+  $("footnote").textContent = row.fixedPrompt
+    ? "长期对照保留入选时的固定输入。切回全部题材可以查看最新建议版。"
+    : film?.prompt
+      ? "原始 Prompt 逐字保留本片的实际输入。建议版里的片长供下次制作时参考。"
+      : film
+        ? "这条视频的原始 Prompt 暂未收录。当前展示的是建议版。"
+        : regularNote;
 }
 
 function defaultMode(video) {
@@ -452,52 +448,34 @@ function defaultMode(video) {
 
 function draw() {
   const x = currentRow;
-  const single = x.verbatim && (!film?.prompt || film.prompt === x.lead);
-  if (single) mode = defaultMode(film);
   const published = mode === "published";
-  const orig = mode === "original";
+  const suggested = !published && !x.fixedPrompt;
+  const canCompare = !!film?.prompt && !x.fixedPrompt;
   $("modelCredit").hidden = !published;
   $("modelCredit").textContent = published
     ? [film, partner].filter(Boolean).map(credit).join("　/　")
     : "";
-  for (const tab of ["published", "original", "proposal"]) {
+  for (const tab of ["published", "proposal"]) {
     $(tab).setAttribute("aria-pressed", String(mode === tab));
   }
-  $("fixedLabel").hidden = !single;
-  $("fixedLabel").textContent = series.get(filter)?.fixed
-    ? "长期对照 · 固定 Prompt"
-    : "原始 Prompt";
-  $("label").hidden = !!single;
-  $("tabs").hidden = !!single;
-  $("original").hidden = !!x.verbatim;
-  $("proposal").textContent = x.verbatim
-    ? "固定原文"
-    : x.unchanged && !film
-      ? "沿用原句"
-      : "建议版";
-  if (published) {
-    // Never add the handbook's current quality clause to a past submission.
-    const hasLead = film.prompt.startsWith(x.lead);
-    $("lead").textContent = hasLead ? x.lead : film.prompt;
-    $("tail").textContent = hasLead ? film.prompt.slice(x.lead.length) : "";
-    $("copyLead").hidden = !hasLead || !!x.verbatim;
-  } else {
-    $("lead").textContent = orig ? x.lead : x.rec;
-    $("tail").textContent = x.tail;
-    $("copyLead").hidden = !!x.verbatim;
-  }
+  $("tabs").hidden = !canCompare;
+  $("fixedLabel").hidden = canCompare;
+  $("fixedLabel").textContent = x.fixedPrompt ? "长期对照 · 固定 Prompt" : "建议版";
+  $("comparison").classList.toggle("suggested", suggested);
+  $("label").hidden = !suggested;
+  $("label").textContent = suggested ? "4K · 约 " + x.duration : "";
+  // Only a suggestion has a second paragraph supplied by the handbook.
+  $("lead").textContent = x.fixedPrompt || (published ? film.prompt : x.rec);
+  $("tail").textContent = suggested ? x.tail : "";
+  $("copyLead").hidden = !suggested;
   $("counter").textContent = Array.from($("prompt").textContent).length + " 字";
   const note = published
     ? partner
       ? "两片共用原始输入"
       : "本片实际输入"
-    : x.verbatim
-      ? "逐字保留"
-      : x.unchanged
-        ? "手册两版相同"
-        : film
-          ? "手册参考"
-          : "画质和盲评结尾相同";
+    : x.fixedPrompt
+      ? "固定输入"
+      : "含分段盲评";
   $("details").textContent = "　·　" + note;
   $("manual").hidden = true;
   hideToast();
@@ -516,7 +494,7 @@ function activate(id, opts = {}) {
   const changed = currentRow !== x || film !== video || partner !== other;
   currentRow = x;
   if (changed) setFilm(x, video, other);
-  if (opts.version) mode = opts.version;
+  if (opts.version && !x.fixedPrompt) mode = opts.version;
   else if (changed || opts.reset) mode = defaultMode(video);
   picked = id;
   const g = groups[x.group];
@@ -527,20 +505,10 @@ function activate(id, opts = {}) {
   $("guidance").textContent = collection?.fixed
     ? "每次复拍都用下方这段原文。这里仅展示输入逐字相同的成片。"
     : g.desc;
-  $("whyTitle").textContent = collection?.fixed
-    ? "对照重点"
-    : x.verbatim
-      ? "认出家乡的细节"
-      : film
-        ? "手册里的建议"
-        : x.unchanged
-          ? "建议沿用原句"
-          : "为什么这样改";
-  $("why").textContent = x.reason;
+  $("whyTitle").textContent = collection?.fixed ? "对照重点" : "场景重点";
+  $("why").textContent = x.focus;
   $("check").textContent = x.check;
   $("reviewPanel").open = false;
-  $("reviewPanel").querySelector("summary").textContent =
-    g.slug === "anime" ? "可选 · 把原作核对和盲评分开" : "可选 · 样片复审建议";
   $("review").textContent = x.brief;
   $("mobilePick").value = id;
   document.title = x.no + " " + x.nav + " · 用 GPT 复原";
@@ -591,12 +559,14 @@ function openHash() {
     reset: true,
     clip: valid && match[2],
     pair: valid && match[3],
-    version: valid && match[4],
+    version: valid && match[4] ? "proposal" : undefined,
   });
+  // Bookmarks for the retired draft now open the current suggestion.
+  if (valid && match[4] === "original") updateHash();
 }
 
 function selectVersion(version) {
-  if (version === "published" && !film?.prompt) return;
+  if (!film?.prompt || currentRow.fixedPrompt) return;
   mode = version;
   draw();
   updateHash();
@@ -688,9 +658,8 @@ function shareFilm(video, other) {
 $("sharePair").onclick = () => shareFilm(film, partner);
 $("published").onclick = () => selectVersion("published");
 $("proposal").onclick = () => selectVersion("proposal");
-$("original").onclick = () => selectVersion("original");
 $("copyAll").onclick = () => copy("prompt", "已复制完整 Prompt");
-$("copyLead").onclick = () => copy("lead", "已复制开头");
+$("copyLead").onclick = () => copy("lead", "已复制首段");
 $("copyReview").onclick = () => copy("review", "已复制复审建议");
 addEventListener("keydown", (e) => {
   if (

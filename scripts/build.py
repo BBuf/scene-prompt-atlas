@@ -104,7 +104,7 @@ def attach_videos(rows, videos, models):
 
 
 def prepare(source, videos=(), catalog=None):
-    """Derive display fields and assemble both versions from one set of endings."""
+    """Build suggestions independently from recorded inputs and fixed comparisons."""
     if catalog is None:
         catalog = json.loads(MODELS.read_text(encoding="utf-8"))
     validate_models(catalog)
@@ -121,37 +121,29 @@ def prepare(source, videos=(), catalog=None):
             "desc": group["desc"],
             "ids": [topic["id"] for topic in group["topics"]],
         })
-        tail = source["quality"] + group.get("closing", source["defaultClosing"])
+        review_loop = group.get("reviewLoop", source["reviewLoop"])
         for topic in group["topics"]:
             number = topic["id"]
             if type(number) is not int or number < 1 or number in ids:
                 raise ValueError(f"Invalid or duplicate topic ID: {number}")
             ids.add(number)
-            fields = ("title", "nav", "meta", "key", "reason", "check")
+            fields = ("title", "nav", "meta", "key", "focus", "check", "duration", "rec")
             row = {field: topic[field] for field in fields}
-            complete = "fullPrompt" in topic
-            if complete and ("lead" in topic or "rec" in topic):
-                raise ValueError(f"fullPrompt cannot be combined with lead or rec in topic {number}")
-            row["lead"] = topic["fullPrompt"] if complete else topic["lead"]
-            row["rec"] = topic.get("rec", row["lead"])
-            if not all(isinstance(s, str) and s.strip() for s in row.values()):
+            if not all(isinstance(s, str) and s.strip() for s in (*row.values(), topic["review"])):
                 raise ValueError(f"Missing text in topic {number}")
-            if not complete and any(source["quality"] in row[k] for k in ("lead", "rec")):
+            if row["rec"].count("{duration}") != 1:
+                raise ValueError(f"Expected one duration in topic {number}")
+            row["rec"] = row["rec"].replace("{duration}", row["duration"])
+            if source["quality"] in row["rec"] + topic["review"]:
                 raise ValueError(f"Duplicate quality clause in topic {number}")
-            if complete:
-                row["verbatim"] = True
-            brief = (
-                f"让没参与制作的子 Agent 分两组复看样片。{group['review']}"
-                f"收齐意见后，{row['check']}核实问题再改，复看后交片。"
-            )
+            tail = source["quality"] + topic["review"] + review_loop + group["closing"]
             rows.append(dict(
                 row,
                 id=number,
                 no=f"{number:02d}",
                 group=index,
-                tail="" if complete else tail,
-                unchanged=row["rec"] == row["lead"],
-                brief=brief,
+                tail="\n\n" + tail,
+                brief=f"请分两组独立复核。{group['review']}{row['check']}",
             ))
 
     if "anime" not in slugs:
@@ -171,8 +163,7 @@ def prepare(source, videos=(), catalog=None):
                 number = entry["id"]
                 if type(number) is not int or number not in by_id or number in fixed:
                     raise ValueError(f"Invalid or duplicate collection topic: {number}")
-                row = by_id[number]
-                prompt = entry.get("prompt", row["lead"] if row.get("verbatim") else None)
+                prompt = entry.get("prompt")
                 focus = entry.get("focus")
                 if not all(isinstance(v, str) and v.strip() for v in (prompt, focus)):
                     raise ValueError(f"Missing fixed prompt or focus for topic {number}")

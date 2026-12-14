@@ -66,6 +66,45 @@ function open(hash = "") {
   return { w, el, change, click, copy, close };
 }
 
+// Every suggested script copies exactly as exported. Only verified inputs get a switch.
+const catalog = open();
+assert.deepEqual(
+  [...catalog.el("tabs").querySelectorAll("button")].map((b) => b.id),
+  ["published", "proposal"],
+);
+for (const row of data.rows) {
+  catalog.change("mobilePick", String(row.id));
+  const video = row.videos?.find((v) => v.model === data.defaultModel) || row.videos?.[0];
+  assert.equal(catalog.el("tabs").hidden, !video?.prompt);
+  if (video?.prompt) {
+    assert.equal(catalog.copy("copyAll"), video.prompt);
+    assert(catalog.el("copyLead").hidden);
+    catalog.click("proposal");
+    assert.equal(catalog.w.location.hash, "#" + row.no + "/proposal");
+  }
+  assert(catalog.el("label").textContent.includes(row.duration));
+  assert(!catalog.el("copyLead").hidden);
+  assert.equal(catalog.copy("copyLead"), row.rec);
+  assert.equal(catalog.copy("copyAll"), row.rec + row.tail);
+  if (video?.prompt) {
+    catalog.click("published");
+    assert.equal(catalog.copy("copyAll"), video.prompt);
+    assert.equal(catalog.w.location.hash, "#" + row.no);
+  }
+}
+catalog.close();
+for (const [hash, canonical] of [
+  ["#50/original", "#50/proposal"],
+  ["#23/proposal", "#23/proposal"],
+  ["#49/original", "#49"],
+]) {
+  const page = open(hash);
+  const row = data.rows.find((r) => r.no === hash.slice(1, 3));
+  assert.equal(page.w.location.hash, canonical);
+  assert.equal(page.copy("copyAll"), row.rec + row.tail);
+  page.close();
+}
+
 // Keep these tests independent of subsequently added models, titles and defaults.
 const baseline = open("#baseline");
 const fixed = data.collections.baseline;
@@ -92,7 +131,8 @@ baseline.change("kind", "baseline");
 baseline.change("mobilePick", "56");
 assert.equal(baseline.w.location.hash, "#baseline/56");
 baseline.change("kind", "-1");
-assert(!baseline.el("tabs").hidden);
+assert(baseline.el("tabs").hidden);
+assert.equal(baseline.el("fixedLabel").textContent, "建议版");
 assert(!baseline.el("copyLead").hidden);
 baseline.close();
 const orchard = open("#77/BV18RCXztER4");
@@ -103,7 +143,7 @@ assert.equal(
 assert.equal(orchard.copy("copyAll"), fixed.fixed[77].prompt);
 assert.equal(orchard.copy("shareFilm"), url + "#77/BV18RCXztER4");
 assert.equal(orchard.el("modelPick").value, a);
-assert(orchard.el("tabs").hidden);
+assert(!orchard.el("tabs").hidden);
 assert(!orchard.el("filmCredits").hidden);
 assert.equal(orchard.el("filmCredits").href, url + "credits/BV18RCXztER4.html");
 assert.equal(

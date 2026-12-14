@@ -29,18 +29,32 @@ class HandbookTests(unittest.TestCase):
         self.assertEqual(topics[65]["title"], "《剑来》白玉京")
         self.assertEqual(self.data["groups"][topics[65]["group"]]["slug"], "anime")
         quality = self.source["quality"]
+        self.assertEqual(len({row["rec"] for row in topics.values()}), len(topics))
+        self.assertEqual(len({row["tail"] for row in topics.values()}), len(topics))
+        self.assertGreaterEqual(len({row["duration"] for row in topics.values()}), 4)
         for row in topics.values():
             with self.subTest(topic=row["no"]):
-                for version in ("lead", "rec"):
-                    full = row[version] + row["tail"]
-                    if row.get("verbatim"):
-                        self.assertEqual(row["tail"], "")
-                        self.assertEqual(full, row["lead"])
-                    else:
-                        self.assertEqual(full.count(quality), 1)
-                        self.assertIn("分段盲评", full)
-                self.assertEqual(row["unchanged"], row["lead"] == row["rec"])
+                full = row["rec"] + row["tail"]
+                self.assertRegex(row["duration"], r"^\d+ 分[钟半]$")
+                self.assertEqual(row["rec"].count(row["duration"]), 1)
+                self.assertEqual(full.count("4K"), 1)
+                self.assertEqual(full.count(quality), 1)
+                self.assertEqual(full.count("\n\n"), 1)
+                self.assertNotRegex(full, r"[?？]|[Bb]lender|\{duration\}")
+                for word in ("子 Agent", "分段", "盲评", "复看", "交付"):
+                    self.assertIn(word, row["tail"])
                 self.assertIn(row["check"], row["brief"])
+        self.assertIn("乾隆初年", topics[23]["rec"])
+        self.assertIn("从卷首到卷尾", topics[2]["rec"])
+        self.assertIn("实景", topics[77]["rec"])
+        self.assertNotIn('id="original"', self.files["index.html"])
+
+    def test_duration_is_required_once(self):
+        topic = self.source["groups"][0]["topics"][0]
+        for broken in ("缺少时长", "{duration} 和 {duration}"):
+            topic["rec"] = broken
+            with self.assertRaisesRegex(ValueError, "one duration"):
+                prepare(self.source)
 
     def test_miyi_keeps_the_supplied_prompt_verbatim(self):
         prompt = (
@@ -50,10 +64,9 @@ class HandbookTests(unittest.TestCase):
             "希望不用看地名，一眼就能认出自己的家乡。"
         )
         row = next(r for r in self.data["rows"] if r["id"] == 77)
-        self.assertTrue(row["verbatim"])
-        self.assertEqual(row["rec"] + row["tail"], prompt)
-        for name in ("prompts.txt", "baseline.txt"):
-            self.assertIn(f"77　{row['title']}\n{prompt}\n", self.files[name])
+        self.assertIn(f"77　{row['title']}\n{prompt}\n", self.files["baseline.txt"])
+        self.assertNotIn(prompt, self.files["prompts.txt"])
+        self.assertIn(row["rec"] + row["tail"], self.files["prompts.txt"])
         self.assertNotIn(prompt, self.files["anime.txt"])
         self.assertNotIn(prompt, self.files["fanren.txt"])
         film = next(v for v in row["videos"] if v["bvid"] == "BV18RCXztER4")
@@ -108,10 +121,10 @@ class HandbookTests(unittest.TestCase):
                      if slug is None or self.data["groups"][t["group"]]["slug"] == slug),
                     key=lambda t: t["id"],
                 )
-                blocks = self.files[name].strip().split("\n\n")
+                blocks = re.split(r"\n\n(?=\d+　)", self.files[name].strip())
                 self.assertEqual(len(blocks), len(expected))
                 for block, row in zip(blocks, expected):
-                    self.assertEqual(block.splitlines(), [
+                    self.assertEqual(block.split("\n", 1), [
                         row["no"] + "　" + row["title"],
                         row["rec"] + row["tail"],
                     ])
@@ -126,7 +139,7 @@ class HandbookTests(unittest.TestCase):
         for row in sorted(members, key=lambda t: t["id"]):
             self.assertTrue(row["title"].startswith("《凡人修仙传》"))
             self.assertEqual(self.data["groups"][row["group"]]["slug"], "anime")
-            self.assertNotRegex(row["rec"], r"[?？]|秒|分钟|[Bb]lender|分镜")
+            self.assertNotRegex(row["rec"], r"[?？]|[Bb]lender|分镜")
             expected.append(f"{row['no']}　{row['title']}\n{row['rec']}{row['tail']}")
         self.assertEqual(self.files["fanren.txt"], "\n\n".join(expected) + "\n")
 
