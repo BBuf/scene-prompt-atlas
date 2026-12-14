@@ -21,7 +21,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_established_links_and_prompts(self):
         topics = {t["id"]: t for t in self.data["rows"]}
-        self.assertTrue(set(range(1, 66)).issubset(topics))
+        self.assertTrue(set(range(1, 77)).issubset(topics))
         self.assertEqual(topics[23]["title"], "圆明园全园")
         self.assertEqual(topics[28]["title"], "《滕王阁序》")
         self.assertEqual(topics[55]["title"], "《秦时明月》墨家机关城")
@@ -52,6 +52,26 @@ class HandbookTests(unittest.TestCase):
                         row["no"] + "　" + row["title"],
                         row["rec"] + row["tail"],
                     ])
+
+    def test_fanren_collection(self):
+        series = self.data["collections"]["fanren"]
+        self.assertEqual(series["name"], "凡人修仙传")
+        self.assertEqual(series["ids"][0], 56)
+        self.assertTrue(set(range(66, 77)).issubset(series["ids"]))
+        members = [t for t in self.data["rows"] if t["id"] in series["ids"]]
+        expected = []
+        for row in sorted(members, key=lambda t: t["id"]):
+            self.assertTrue(row["title"].startswith("《凡人修仙传》"))
+            self.assertEqual(self.data["groups"][row["group"]]["slug"], "anime")
+            self.assertNotRegex(row["rec"], r"[?？]|秒|分钟|[Bb]lender|分镜")
+            expected.append(f"{row['no']}　{row['title']}\n{row['rec']}{row['tail']}")
+        self.assertEqual(self.files["fanren.txt"], "\n\n".join(expected) + "\n")
+
+    def test_collection_cannot_replace_an_existing_download(self):
+        for slug in ("../home", "prompts", "anime", "56"):
+            self.source["collections"] = {slug: "凡人修仙传"}
+            with self.subTest(slug=slug), self.assertRaisesRegex(ValueError, "Invalid collection"):
+                prepare(self.source)
 
     def test_duplicate_topic_fails(self):
         topics = self.source["groups"][0]["topics"]

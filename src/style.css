@@ -281,6 +281,14 @@ h1 {
   color: #0b4c43;
   border-color: #afcebc;
 }
+.quick button.seriesLink {
+  color: var(--red);
+  border-color: #decebd;
+  background: #fcf7ed;
+}
+.quick.series button:nth-child(n) {
+  display: inline-flex;
+}
 .card {
   padding: 21px clamp(19px, 2.4vw, 36px) 19px;
   border: 1px solid #d5ddd3;

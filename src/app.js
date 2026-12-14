@@ -1,6 +1,6 @@
 "use strict";
 
-const { rows, groups, shortcuts, defaultTopic } = JSON.parse(
+const { rows, groups, shortcuts, defaultTopic, collections } = JSON.parse(
   document.getElementById("atlas-data").textContent,
 );
 const $ = (s) => document.getElementById(s),
@@ -11,6 +11,7 @@ const $ = (s) => document.getElementById(s),
     return n;
   };
 const byId = new Map(rows.map((x) => [x.id, x]));
+const series = new Map(Object.entries(collections));
 const filmed = rows.filter((row) => row.videos?.length);
 const allTopics = -1,
   filmsOnly = -2;
@@ -27,6 +28,14 @@ function option(el, label, value) {
 }
 option($("kind"), "全部题材 · " + rows.length, allTopics);
 if (filmed.length) option($("kind"), "有成片 · " + filmed.length, filmsOnly);
+for (const [slug, group] of series) {
+  const label = "《" + group.name + "》";
+  option($("kind"), label + " · " + group.ids.length, slug);
+  const link = dom("a", "", label + " " + group.ids.length + " 题 ↓");
+  link.href = slug + ".txt";
+  link.download = group.name + "-Prompt.txt";
+  $("animeDownload").after(link);
+}
 $("browseFilms").hidden = !filmed.length;
 $("browseFilms").textContent = "看已有成片（" + filmed.length + "）→";
 function tagFilm(button) {
@@ -37,20 +46,41 @@ function tagFilm(button) {
   button.append(marker);
 }
 groups.forEach((g, i) => option($("kind"), g.name + " · " + g.ids.length, i));
-for (const { id, label } of shortcuts) {
-  const b = dom("button", "", label);
-  if (byId.get(id).videos) tagFilm(b);
-  b.dataset.id = id;
-  b.onclick = () => {
-    setFilter(allTopics);
-    activate(id);
-  };
-  $("quick").append(b);
+function makeShortcuts() {
+  const collection = series.get(filter);
+  const entries = collection
+    ? collection.ids.map((id) => ({ id, label: byId.get(id).nav }))
+    : shortcuts;
+  $("quick").classList.toggle("series", !!collection);
+  $("quick").replaceChildren();
+  for (const { id, label } of entries) {
+    const b = dom("button", "", label);
+    if (byId.get(id).videos) tagFilm(b);
+    b.dataset.id = id;
+    b.onclick = () => {
+      if (!collection && (filter !== allTopics || $("search").value))
+        setFilter(allTopics);
+      activate(id);
+    };
+    $("quick").append(b);
+  }
+  if (!collection) {
+    for (const [slug, group] of series) {
+      const b = dom("button", "seriesLink", group.name);
+      b.title = "浏览《" + group.name + "》全部 " + group.ids.length + " 题";
+      b.onclick = () => {
+        setFilter(slug);
+        activate(group.ids[0]);
+      };
+      $("quick").append(b);
+    }
+  }
 }
 function setFilter(i) {
   filter = i;
   $("kind").value = String(filter);
   $("search").value = "";
+  makeShortcuts();
   makeList();
 }
 function makeList() {
@@ -59,6 +89,7 @@ function makeList() {
     (x) =>
       (filter === allTopics ||
         x.group === filter ||
+        series.get(filter)?.ids.includes(x.id) ||
         (filter === filmsOnly && x.videos)) &&
       [
         x.no,
@@ -252,7 +283,8 @@ function activate(id, opts = {}) {
   else if (changed || opts.reset) mode = defaultMode(video);
   picked = id;
   const g = groups[x.group];
-  $("position").textContent = g.name + "　/　手册第 " + x.no + " 题";
+  $("position").textContent =
+    (series.get(filter)?.name || g.name) + "　/　手册第 " + x.no + " 题";
   $("key").textContent = x.key;
   $("title").textContent = x.title;
   $("guidance").textContent = g.desc;
@@ -281,7 +313,8 @@ function linkHash(pinFilm = false) {
   const clip =
     film && (pinFilm || film !== row.videos[0]) ? "/" + filmKey(film) : "";
   const version = pinFilm || mode === defaultMode(film) ? "" : "/" + mode;
-  return "#" + row.no + clip + version;
+  const prefix = !pinFilm && series.has(filter) ? filter + "/" : "";
+  return "#" + prefix + row.no + clip + version;
 }
 
 function updateHash() {
@@ -295,13 +328,19 @@ function updateHash() {
 }
 
 function openHash() {
+  const parts = location.hash.slice(1).split("/");
+  const collection = series.get(parts[0]);
+  const group = collection ? parts.shift() : allTopics;
   const match =
-    /^#([0-9]+)(?:\/(BV[0-9A-Za-z]{10}(?:-p[0-9]+)?))?(?:\/(original|proposal))?$/.exec(
-      location.hash,
+    /^([0-9]+)(?:\/(BV[0-9A-Za-z]{10}(?:-p[0-9]+)?))?(?:\/(original|proposal))?$/.exec(
+      parts.join("/"),
     );
-  const valid = match && byId.has(Number(match[1]));
-  setFilter(allTopics);
-  activate(valid ? Number(match[1]) : defaultTopic, {
+  const valid =
+    match &&
+    byId.has(Number(match[1])) &&
+    (!collection || collection.ids.includes(Number(match[1])));
+  setFilter(group);
+  activate(valid ? Number(match[1]) : (collection?.ids[0] ?? defaultTopic), {
     noHash: true,
     reset: true,
     clip: valid && match[2],
@@ -342,11 +381,14 @@ async function copy(id, msg, s = $(id).textContent) {
   }
 }
 $("search").oninput = () => {
+  const leavingSeries = series.has(filter);
   filter = allTopics;
+  if (leavingSeries) makeShortcuts();
   $("kind").value = "-1";
   makeList();
   if (matches.length && !matches.some((x) => x.id === picked))
     activate(matches[0].id, { noScroll: true });
+  else if (leavingSeries) updateHash();
 };
 $("search").onkeydown = (e) => {
   if (e.isComposing) return;
@@ -359,7 +401,8 @@ $("search").onkeydown = (e) => {
   }
 };
 $("kind").onchange = () => {
-  const i = +$("kind").value;
+  const value = $("kind").value;
+  const i = series.has(value) ? value : Number(value);
   setFilter(i);
   activate(i === allTopics ? picked : matches[0].id);
 };

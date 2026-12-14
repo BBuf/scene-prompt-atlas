@@ -1,4 +1,4 @@
-"""Build the self-contained handbook and its two UTF-8 downloads."""
+"""Build the self-contained handbook and its UTF-8 prompt collections."""
 
 import argparse
 import json
@@ -106,10 +106,19 @@ def prepare(source, videos=()):
     shortcuts = source["shortcuts"]
     if source["defaultTopic"] not in ids or any(s["id"] not in ids for s in shortcuts):
         raise ValueError("Unknown topic ID in defaultTopic or shortcuts")
+    collections = {}
+    for slug, name in source.get("collections", {}).items():
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", slug) or slug in ("anime", "prompts"):
+            raise ValueError(f"Invalid collection slug: {slug}")
+        members = [r["id"] for r in rows if r["title"].startswith(f"《{name}》")]
+        if not members:
+            raise ValueError(f"Empty collection: {name}")
+        collections[slug] = {"name": name, "ids": members}
     attach_videos(rows, videos)
     return {
         "rows": rows,
         "groups": groups,
+        "collections": collections,
         "shortcuts": shortcuts,
         "defaultTopic": source["defaultTopic"],
     }
@@ -145,12 +154,15 @@ def render(data):
         if marker not in template:
             raise ValueError(f"Missing template marker: {marker}")
         template = template.replace(marker, content)
-    return {
+    files = {
         "index.html": template,
         "prompts.txt": text_export(rows),
         "anime.txt": text_export(anime),
         ".nojekyll": "",
     }
+    for slug, collection in data["collections"].items():
+        files[f"{slug}.txt"] = text_export(r for r in rows if r["id"] in collection["ids"])
+    return files
 
 
 def main():
