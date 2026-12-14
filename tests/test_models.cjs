@@ -95,6 +95,31 @@ baseline.change("kind", "-1");
 assert(!baseline.el("tabs").hidden);
 assert(!baseline.el("copyLead").hidden);
 baseline.close();
+const orchard = open("#77/BV18RCXztER4");
+assert.equal(
+  orchard.w.document.querySelector("a.seasonLink").href,
+  "https://space.bilibili.com/30455390/lists/9803510?type=season",
+);
+assert.equal(orchard.copy("copyAll"), fixed.fixed[77].prompt);
+assert.equal(orchard.copy("shareFilm"), url + "#77/BV18RCXztER4");
+assert.equal(orchard.el("modelPick").value, a);
+assert(orchard.el("tabs").hidden);
+assert(!orchard.el("filmCredits").hidden);
+assert.equal(orchard.el("filmCredits").href, url + "credits/BV18RCXztER4.html");
+assert.equal(
+  orchard.el("watch").href,
+  "https://www.bilibili.com/video/BV18RCXztER4/",
+);
+orchard.click("playFilm");
+assert.equal(
+  new URL(orchard.el("player").firstChild.src).searchParams.get("bvid"),
+  "BV18RCXztER4",
+);
+orchard.change("mobilePick", "56");
+assert.equal(orchard.el("player").firstChild, null);
+assert(orchard.el("filmCredits").hidden);
+assert(!orchard.el("filmCredits").hasAttribute("href"));
+orchard.close();
 data.defaultTopic = topic.id;
 data.defaultModel = a;
 data.models[b] = { provider: "Example", name: "Test B", mode: "Mode B" };

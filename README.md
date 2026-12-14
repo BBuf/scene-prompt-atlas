@@ -1,10 +1,10 @@
 # 用 GPT 复原 · 场景 Prompt 手册
 
-[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载成片原始 Prompt](https://bbuf.github.io/scene-prompt-atlas/originals.txt) · [下载全部 77 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
+[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [B 站合集《用 GPT6.3 Astra 复原》](https://space.bilibili.com/30455390/lists/9803510?type=season) · [下载成片原始 Prompt](https://bbuf.github.io/scene-prompt-atlas/originals.txt) · [下载全部 77 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
 
 ## 同一条 Prompt，换一个模型再拍
 
-首页从《灵笼》灯塔开始。灯塔和圆明园这两部作品都用 **OpenAI · GPT-6.3 Astra · 持续模式** 制作。点下方画面即可查看成片和当时写在 B 站简介里的原始输入。
+首页默认打开《灵笼》灯塔。目前收录的灯塔、圆明园和米易枇杷园都使用 **OpenAI · GPT-6.3 Astra · 持续模式**。点下方画面，查看成片与 B 站简介里的原始 Prompt。
 
 - **制作模型** 只列出当前选题里实际使用过这条原始 Prompt 的模型和模式。只有一份记录时，选择框显示这一项。
 - **并排对比** 在同一份原文有两种模型配置的成片后自动出现。宽屏左右看，窄屏上下看，两部作品共用一份原文。题材菜单的「可对比」会集中列出这些选题。点「复制双片链接」可以固定这两部作品和各自的分 P。
@@ -12,10 +12,12 @@
 
 页面托管在 GitHub Pages，影片保留在 B 站。选择模型只会切换已收录的作品，不会发起生成任务。
 
-| [圆明园 · 《循水入画》第一段](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [《灵笼》灯塔 · 《门外》前 19 个镜头](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
-| --- | --- |
-| [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
-| 从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) |
+| [《灵笼》灯塔 · 《门外》](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) | [圆明园 · 《循水入画》](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [米易枇杷园 · 《枇杷黄了》](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
+| --- | --- | --- |
+| [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) | [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![米易县草场镇龙华村的晚霞与果林](docs/covers/BV18RCXztER4.jpg)](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
+| 前 19 个镜头，从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) | 第一段，从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从绿顶房前的枇杷树到瓦窑田水库边的小红船。[B 站原片 ↗](https://www.bilibili.com/video/BV18RCXztER4/) |
+
+《枇杷黄了》用实景影像剪辑，AI 辅助稳像、修复和调色。封面由米易县委宣传部供图。[按时间查看 7 组影像来源和署名](https://bbuf.github.io/scene-prompt-atlas/credits/BV18RCXztER4.html)。
 
 手册共收录 77 个选题。目录里带播放标记的题目已有成片，按题材筛选时选「有成片」即可集中查看。其他选题可以先看手册里的两版 Prompt、修改理由和样片检查建议。
 
@@ -23,7 +25,7 @@
 
 [依次浏览六题](https://bbuf.github.io/scene-prompt-atlas/#baseline) · [下载六条固定原文](https://bbuf.github.io/scene-prompt-atlas/baseline.txt)
 
-每次复拍都从同一份文字开始。灯塔和圆明园沿用首发成片的输入，米易枇杷园保留创作者给出的全文，其余三题固定为入选时的建议版。这里仅展示题号、输入都完全匹配的作品。手册其他版本仍可从普通目录打开。
+每次复拍都从同一份文字开始。灯塔、圆明园和米易枇杷园沿用首发成片的输入，其余三题固定为入选时的建议版。这里仅展示题号、输入都完全匹配的作品。手册其他版本仍可从普通目录打开。
 
 | 选题 | 观看时可以留意 |
 | --- | --- |
@@ -74,7 +76,7 @@
 1. 在 [`data/models.json`](data/models.json) 的 `models` 下登记模型。每种模型和运行模式的组合使用独立 ID，填写 `provider`、`name` 和可选的 `mode`。例如收录 Claude 的成片时，厂商填 `Anthropic`，名称填实际使用的 Claude 版本。保留已有 ID 和署名。
 2. 在 [`data/videos.json`](data/videos.json) 中追加一条记录。`topic` 为数字题号，`model` 填上一步的 ID，`url` 使用 BV 号或完整播放页地址。多分 P 视频可保留 `?p=2`。另可填写片名 `title`、说明 `caption` 和时长 `duration`。
 3. 如果逐字沿用了原片的输入，填 `promptFrom` 引用同题原片的 BV 号或带分 P 的链接。原片本身须有 `prompt`。如果改过字句、空格或标点，直接把实际输入填到 `prompt`。两者只能填一项。没有可靠原文时两项都省略，这条视频仍可播放，单独展示。
-4. 如有获准展示的封面，把 JPG 放入 `docs/covers/`，文件名采用「BV 号.jpg」。按下方命令构建、测试并提交。无需改动播放器代码。
+4. 如有获准展示的封面，把 JPG 放入 `docs/covers/`，文件名采用「BV 号.jpg」。如需附上素材出处与制作记录，在 `docs/credits/` 中添加「BV 号.html」。构建时会自动关联封面与来源页。按下方命令构建、测试并提交。
 
 例如用新模型复跑[灯塔原片](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs)，只需把下面的模型 ID 和新片地址替换成真实记录，再追加到成片列表。
 

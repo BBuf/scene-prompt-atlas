@@ -90,6 +90,9 @@ def attach_videos(rows, videos, models):
         cover = f"covers/{bvid}.jpg"
         if (DOCS / cover).is_file():
             item["cover"] = cover
+        credits = f"credits/{bvid}.html"
+        if (DOCS / credits).is_file():
+            item["credits"] = credits
         row.setdefault("videos", []).append(item)
 
     # Only direct references to an original are allowed. Resolve after validation

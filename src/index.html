@@ -6,7 +6,7 @@
     <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
     <meta
       name="description"
-      content="浏览 {{COUNT}} 个建筑、历史、诗文和动漫场景，查看实际使用的模型、原始 Prompt 和 B 站成片。同一条 Prompt 有多个模型的作品时，可以并排观看。"
+      content="浏览 {{COUNT}} 个建筑、历史、诗文、动漫和家乡实景选题，查看实际使用的模型、原始 Prompt 和 B 站成片。同一条 Prompt 有多个模型的作品时，可以并排观看。"
     />
     <meta name="theme-color" content="#115e50" />
     <link
@@ -62,7 +62,17 @@
           </div>
         </div>
         <header>
-          <div class="eyebrow" id="key"></div>
+          <div class="row headingLine">
+            <div class="eyebrow" id="key"></div>
+            <a
+              class="seasonLink"
+              href="https://space.bilibili.com/30455390/lists/9803510?type=season"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="在 B 站观看《用 GPT6.3 Astra 复原》合集"
+              ><span>Astra · </span>B 站合集 ↗</a
+            >
+          </div>
           <h1 id="title"></h1>
           <p id="guidance"></p>
         </header>
@@ -141,6 +151,9 @@
               <p id="filmCaption" class="filmCaption"></p>
               <div class="filmActions">
                 <button type="button" id="shareFilm">复制对照链接</button>
+                <a id="filmCredits" target="_blank" rel="noopener noreferrer" hidden
+                  >影像来源 ↗</a
+                >
                 <a id="watch" target="_blank" rel="noopener noreferrer"
                   >去 B 站看 ↗</a
                 >

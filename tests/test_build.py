@@ -56,12 +56,36 @@ class HandbookTests(unittest.TestCase):
             self.assertIn(f"77　{row['title']}\n{prompt}\n", self.files[name])
         self.assertNotIn(prompt, self.files["anime.txt"])
         self.assertNotIn(prompt, self.files["fanren.txt"])
+        film = next(v for v in row["videos"] if v["bvid"] == "BV18RCXztER4")
+        self.assertEqual(film["prompt"], prompt)
+        self.assertEqual(film["title"], "《枇杷黄了》")
+        self.assertEqual(film["duration"], "01:04")
+        self.assertEqual(film["model"], "gpt-6-3-astra-persistent")
+        self.assertIn(
+            "https://www.bilibili.com/video/BV18RCXztER4/\n" + prompt,
+            self.files["originals.txt"],
+        )
+        self.assertTrue((DOCS / film["cover"]).is_file())
+        self.assertEqual(film["credits"], "credits/BV18RCXztER4.html")
+        self.assertTrue((DOCS / film["credits"]).is_file())
+
+    def test_miyi_source_times_cover_the_published_cut(self):
+        page = (DOCS / "credits/BV18RCXztER4.html").read_text(encoding="utf-8")
+        self.assertIn("../index.html#77/BV18RCXztER4", page)
+        self.assertEqual(page.count('<p class="by">'), 7)
+        times = sorted(re.findall(r"(\d\d:\d\d\.\d\d)–(\d\d:\d\d\.\d\d)", page))
+        start = "00:00.00"
+        for left, right in times:
+            self.assertEqual(left, start)
+            self.assertGreater(right, left)
+            start = right
+        self.assertEqual(start, "01:04.00")
 
     def test_fixed_inputs_do_not_follow_handbook_edits(self):
         series = self.data["collections"]["baseline"]
         self.assertEqual(series["ids"], [50, 23, 2, 28, 56, 77])
         by_id = {r["id"]: r for r in self.data["rows"]}
-        for i in (50, 23):
+        for i in (50, 23, 77):
             prompt = series["fixed"][i]["prompt"]
             self.assertIn(prompt, [v.get("prompt") for v in by_id[i]["videos"]])
         self.source["quality"] = "新的公共结尾。"

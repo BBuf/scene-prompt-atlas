@@ -380,6 +380,9 @@ function setPane(pane, video, previous, peers, videos) {
   pane.filmCover.hidden = true;
   pane.filmCover.removeAttribute("src");
   pane.watch.removeAttribute("href");
+  pane.filmCredits.hidden = !video?.credits;
+  if (video?.credits) pane.filmCredits.href = video.credits;
+  else pane.filmCredits.removeAttribute("href");
   if (!video) {
     pane.filmPick.replaceChildren();
     pane.modelPick.replaceChildren();

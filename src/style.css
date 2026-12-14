@@ -202,6 +202,13 @@ main {
   height: 2px;
   background: currentColor;
 }
+.seasonLink {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 0;
+  margin: -6px 0;
+}
 .control {
   gap: 6px;
 }
@@ -518,6 +525,9 @@ noscript {
   .eyebrow {
     font-size: 12px;
   }
+  .seasonLink span {
+    display: none;
+  }
   #guidance {
     font-size: 13px;
   }
@@ -669,7 +679,7 @@ body.show .notes,
 body.show footer,
 body.show details,
 body.show #guidance,
-body.show #key,
+body.show .headingLine,
 body.show article .row,
 body.show #manual,
 body.show #msg {
@@ -1017,7 +1027,8 @@ main {
 }
 .filmActions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
