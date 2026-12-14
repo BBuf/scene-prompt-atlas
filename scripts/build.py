@@ -2,15 +2,64 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "handbook.json"
+VIDEOS = ROOT / "data" / "videos.json"
 SRC = ROOT / "src"
 DOCS = ROOT / "docs"
 
 
-def prepare(source):
+def video_id(value):
+    """Accept BV IDs and public watch links. Discard all tracking parameters."""
+    if not isinstance(value, str):
+        raise ValueError("Expected a Bilibili video URL or BV ID")
+    bv = r"BV[0-9A-Za-z]{10}"
+    if re.fullmatch(bv, value):
+        return value, 1
+    url = urlsplit(value)
+    match = re.fullmatch(r"/video/(" + bv + r")/?", url.path)
+    if (url.scheme not in ("https", "http")
+            or url.netloc not in ("www.bilibili.com", "m.bilibili.com", "bilibili.com")
+            or not match):
+        raise ValueError(f"Invalid Bilibili video URL: {value}")
+    page = parse_qs(url.query, keep_blank_values=True).get("p", ["1"])
+    if len(page) != 1 or not re.fullmatch(r"[1-9][0-9]{0,4}", page[0]):
+        raise ValueError(f"Invalid Bilibili page: {page}")
+    return match[1], int(page[0])
+
+
+def attach_videos(rows, videos):
+    """Keep published prompts verbatim, independent of ongoing editorial changes."""
+    by_id = {row["id"]: row for row in rows}
+    seen = set()
+    for video in videos:
+        topic = video["topic"]
+        if type(topic) is not int or topic not in by_id:
+            raise ValueError(f"Unknown video topic: {topic}")
+        row = by_id[topic]
+        bvid, page = video_id(video["url"])
+        if (topic, bvid, page) in seen:
+            raise ValueError(f"Duplicate video for topic {topic}: {bvid} P{page}")
+        seen.add((topic, bvid, page))
+        item = {"bvid": bvid, "page": page}
+        for field in ("title", "caption", "duration", "prompt"):
+            if field in video:
+                value = video[field]
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"Invalid video {field} for topic {topic}")
+                item[field] = value
+        item.setdefault("title", row["title"])
+        cover = f"covers/{bvid}.jpg"
+        if (DOCS / cover).is_file():
+            item["cover"] = cover
+        row.setdefault("videos", []).append(item)
+
+
+def prepare(source, videos=()):
     """Derive display fields and assemble both versions from one set of endings."""
     groups, rows = [], []
     ids, slugs = set(), set()
@@ -57,6 +106,7 @@ def prepare(source):
     shortcuts = source["shortcuts"]
     if source["defaultTopic"] not in ids or any(s["id"] not in ids for s in shortcuts):
         raise ValueError("Unknown topic ID in defaultTopic or shortcuts")
+    attach_videos(rows, videos)
     return {
         "rows": rows,
         "groups": groups,
@@ -108,7 +158,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Fail if docs/ is out of date")
     args = parser.parse_args()
     source = json.loads(DATA.read_text(encoding="utf-8"))
-    data = prepare(source)
+    data = prepare(source, json.loads(VIDEOS.read_text(encoding="utf-8")))
     files = render(data)
     if not args.check:
         DOCS.mkdir(exist_ok=True)
@@ -123,7 +173,8 @@ def main():
     if stale:
         raise SystemExit("Run python3 scripts/build.py to update: " + ", ".join(stale))
     action = "Checked" if args.check else "Built"
-    print(f"{action} {len(data['rows'])} topics in {len(data['groups'])} groups.")
+    count = sum(len(row.get("videos", [])) for row in data["rows"])
+    print(f"{action} {len(data['rows'])} topics, {len(data['groups'])} groups, {count} videos.")
 
 
 if __name__ == "__main__":

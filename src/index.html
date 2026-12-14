@@ -6,7 +6,7 @@
     <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
     <meta
       name="description"
-      content="比较 {{COUNT}} 个场景的原版和建议版 Prompt，按题材检索建筑、历史、诗文和动漫选题，一键复制或切换展示模式。"
+      content="对照 B 站成片和投稿时的原始 Prompt，浏览 {{COUNT}} 个建筑、历史、诗文和动漫场景，比较手册原版与建议版。"
     />
     <meta name="theme-color" content="#115e50" />
     <link
@@ -67,37 +67,89 @@
           <p id="guidance"></p>
         </header>
         <div role="group" class="quick" id="quick" aria-label="常看题目"></div>
-        <article class="card">
-          <div class="row">
-            <div id="tabs" role="group" aria-label="比较版本">
-              <button id="proposal">建议版</button
-              ><button id="original">手册原版</button>
-            </div>
-            <span id="label">PROMPT</span>
-          </div>
-          <!-- prettier-ignore -->
-          <p id="prompt" aria-live="polite"><span id="lead"></span><span id="tail"></span></p>
-          <div class="row copier">
-            <div><span id="counter"></span><span id="details"></span></div>
-            <div class="control">
-              <button class="soft" id="copyLead">复制开头</button
-              ><button class="primary" id="copyAll">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <g stroke="currentColor" stroke-width="1.5" fill="none">
-                    <rect x="6" y="6" width="11" height="11" rx="2" />
-                    <path d="M3 13H2V2H13V3" />
-                  </g></svg
-                >复制全文
+        <div id="comparison">
+          <section id="film" aria-label="成片展示" hidden>
+            <div class="stage">
+              <button id="playFilm" type="button">
+                <img id="filmCover" alt="" hidden />
+                <span class="playbar">
+                  <span class="playAction">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="11" fill="currentColor" />
+                      <path d="M10 7.6 17 12l-7 4.4Z" fill="#15483e" />
+                    </svg>
+                    播放成片
+                  </span>
+                  <span id="duration"></span>
+                </span>
               </button>
+              <div id="player" hidden></div>
             </div>
-          </div>
-          <textarea
-            readonly
-            hidden
-            id="manual"
-            aria-label="手动复制"
-          ></textarea>
-        </article>
+            <div class="filmInfo">
+              <h2 id="filmTitle"></h2>
+              <select id="filmPick" aria-label="选择本题的成片" hidden></select>
+              <p id="filmCaption"></p>
+              <div class="filmActions">
+                <button type="button" id="shareFilm">复制对照链接</button>
+                <a id="watch" target="_blank" rel="noopener noreferrer"
+                  >去 B 站看 ↗</a
+                >
+              </div>
+            </div>
+          </section>
+          <article class="card">
+            <div class="row">
+              <div id="tabs" role="group" aria-label="比较版本">
+                <button id="published" hidden>原始 Prompt</button>
+                <button id="proposal">建议版</button
+                ><button id="original">手册原版</button>
+              </div>
+              <span id="label">PROMPT</span>
+            </div>
+            <!-- prettier-ignore -->
+            <p id="prompt" aria-live="polite"><span id="lead"></span><span id="tail"></span></p>
+            <div class="row copier">
+              <div><span id="counter"></span><span id="details"></span></div>
+              <div class="control">
+                <button class="soft" id="copyLead">复制开头</button
+                ><button class="primary" id="copyAll">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <g stroke="currentColor" stroke-width="1.5" fill="none">
+                      <rect x="6" y="6" width="11" height="11" rx="2" />
+                      <path d="M3 13H2V2H13V3" />
+                    </g></svg
+                  >复制全文
+                </button>
+              </div>
+            </div>
+            <textarea
+              readonly
+              hidden
+              id="manual"
+              aria-label="手动复制"
+            ></textarea>
+          </article>
+          <section id="emptyFilm" aria-label="成片展示" hidden>
+            <div>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect
+                  x="2"
+                  y="4.5"
+                  height="15"
+                  width="20"
+                  rx="3"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  fill="none"
+                />
+                <path d="M10 8.5 16 12l-6 3.5Z" fill="currentColor" />
+              </svg>
+              <h3>成片</h3>
+              <span>暂未发布</span>
+            </div>
+            <button type="button" id="browseFilms"></button>
+          </section>
+        </div>
         <div class="notes">
           <section>
             <h3 id="whyTitle">为什么这样改</h3>
@@ -114,7 +166,7 @@
           <button class="soft" id="copyReview">复制复审建议</button>
         </details>
         <footer>
-          <p>
+          <p id="footnote">
             两个版本沿用相同的画质和盲评要求。发布作品时，请展示实际使用的输入。
           </p>
           <nav class="resources" aria-label="下载与源码">

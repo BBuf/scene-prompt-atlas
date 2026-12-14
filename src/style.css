@@ -266,6 +266,8 @@ h1 {
   margin-bottom: 18px;
 }
 .quick button {
+  display: inline-flex;
+  align-items: center;
   font-size: 13px;
   color: #2b554b;
   border: 1px solid #d5dfd3;
@@ -700,4 +702,317 @@ body:not(.show) #exit {
   .top .kicker {
     font-size: 10px;
   }
+}
+
+/* The film and its prompt share a spread when the reading area is wide enough. */
+main {
+  container-type: inline-size;
+}
+.filmMark {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-left: 8px solid var(--red);
+  border-right: none;
+  flex-shrink: 0;
+}
+.topic .filmMark {
+  margin-left: auto;
+  margin-right: 3px;
+}
+.topic[aria-current="true"] .filmMark {
+  border-left-color: #ffddaa;
+}
+.quick button:has(.filmMark) {
+  gap: 7px;
+}
+.quick .filmMark {
+  order: -1;
+  border-width: 4px 0 4px 6px;
+}
+
+#emptyFilm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 9px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  border: 1px dashed #c9d3c7;
+  border-radius: 10px;
+}
+#emptyFilm div,
+.playAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+#emptyFilm svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+#emptyFilm h3 {
+  margin: 0;
+}
+#emptyFilm button,
+.filmActions button {
+  padding: 5px 0;
+  color: var(--accent);
+  font-weight: 550;
+}
+#emptyFilm button:hover,
+.filmActions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.withFilm {
+  display: grid;
+  scroll-margin-top: 12px;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+#film,
+.withFilm .card {
+  min-width: 0;
+}
+#film {
+  overflow: hidden;
+  background: var(--white);
+  border-radius: 14px;
+  border: 1px solid #d5ddd3;
+  box-shadow: 0 5px 20px #13362107;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #133731;
+  overflow: hidden;
+}
+#playFilm,
+#filmCover,
+#player,
+#player iframe {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#playFilm {
+  background: linear-gradient(150deg, #356d61, #122c29);
+  color: white;
+  text-align: left;
+}
+#playFilm:focus-visible {
+  outline: 3px solid #ffc182;
+  outline-offset: -4px;
+}
+#filmCover {
+  object-fit: cover;
+}
+.playbar {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 42px 19px 17px;
+  background: linear-gradient(transparent, rgba(6, 25, 23, 0.82));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.playAction svg {
+  width: 33px;
+  height: 33px;
+}
+#playFilm:hover .playAction svg {
+  color: #ffdda5;
+}
+#duration {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.filmInfo {
+  padding: 15px 20px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#filmTitle {
+  font: 700 20px/1.45 var(--serif);
+}
+#filmTitle.bookTitle {
+  margin-left: -0.38em;
+}
+#filmPick {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--faint);
+  color: var(--ink);
+  background: var(--white);
+  border-radius: 6px;
+}
+#filmCaption {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.filmActions {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  margin-top: 7px;
+}
+.filmActions a {
+  font-weight: 550;
+}
+.withFilm #label {
+  display: none;
+}
+.withFilm .card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.withFilm #tabs {
+  width: 100%;
+}
+.withFilm #tabs button {
+  flex: auto;
+  white-space: nowrap;
+  padding-inline: 7px;
+}
+.withFilm .copier {
+  margin-top: auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.withFilm #counter,
+.withFilm #details {
+  font-size: 12px;
+}
+.withFilm .copier .control {
+  margin-left: auto;
+}
+.withFilm #prompt {
+  white-space: pre-wrap;
+  text-wrap: pretty;
+}
+@container (min-width: 806px) {
+  .withFilm {
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .withFilm .card {
+    padding: 19px clamp(17px, 2.15cqi, 25px) 18px;
+  }
+  .withFilm #prompt {
+    font-size: clamp(18px, 2.05cqi, 23px);
+    line-height: 1.77;
+    margin: 17px 0 20px;
+  }
+  .withFilm .copier button {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+@container (min-width:806px) and (max-width:940px) {
+  .withFilm #details {
+    display: none;
+  }
+  .filmInfo {
+    padding: 12px 16px 10px;
+  }
+  #filmTitle {
+    font-size: 18px;
+  }
+}
+@media (max-height: 760px), (max-width: 590px) {
+  main:has(.withFilm) header {
+    padding: 13px 0 12px;
+  }
+  main:has(.withFilm) h1 {
+    margin-bottom: 0;
+  }
+  main:has(.withFilm) #guidance {
+    display: none;
+  }
+}
+@media (max-width: 590px) {
+  .withFilm {
+    gap: 12px;
+  }
+  .filmInfo {
+    padding: 12px 15px 8px;
+  }
+  #filmTitle {
+    font-size: 18px;
+  }
+  #filmCaption {
+    font-size: 12px;
+  }
+  .playbar {
+    padding: 34px 14px 12px;
+    font-size: 14px;
+  }
+  .playAction svg {
+    width: 29px;
+    height: 29px;
+  }
+  .filmActions {
+    margin-top: 6px;
+  }
+  .withFilm #tabs button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  #emptyFilm {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  #emptyFilm div {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .withFilm #tabs button {
+    font-size: 12px;
+  }
+  #emptyFilm {
+    padding-inline: 9px;
+  }
+}
+body.show #comparison {
+  display: block;
+}
+body.show #film,
+body.show #emptyFilm {
+  display: none;
+}
+body.show .card {
+  display: block;
+  padding: 0;
+}
+body.show #prompt {
+  text-wrap: balance;
+  font-size: clamp(19px, 2.2vw, 34px);
+  line-height: 1.8;
+  font-weight: 500;
 }

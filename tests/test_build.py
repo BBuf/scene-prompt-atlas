@@ -4,13 +4,14 @@ import json
 import re
 import unittest
 
-from scripts.build import DATA, DOCS, prepare, render
+from scripts.build import DATA, DOCS, VIDEOS, prepare, render, video_id
 
 
 class HandbookTests(unittest.TestCase):
     def setUp(self):
         self.source = json.loads(DATA.read_text(encoding="utf-8"))
-        self.data = prepare(self.source)
+        self.videos = json.loads(VIDEOS.read_text(encoding="utf-8"))
+        self.data = prepare(self.source, self.videos)
         self.files = render(self.data)
 
     def test_checked_in_site_is_up_to_date(self):
@@ -55,6 +56,54 @@ class HandbookTests(unittest.TestCase):
         topics.append(topics[0])
         with self.assertRaisesRegex(ValueError, "duplicate topic ID"):
             prepare(self.source)
+
+    def test_published_prompts_are_separate_from_handbook_versions(self):
+        rows = {row["id"]: row for row in self.data["rows"]}
+        for topic, bvid, original_line in (
+            (23, "BV1vpCQzhELt", "四十幅画，靠着哪些水路和园路才能连起来？"),
+            (50, "BV138CQzdEEs", "上民和尘民推开家门，都能看见天吗？"),
+        ):
+            with self.subTest(topic=topic):
+                film = next(v for v in rows[topic]["videos"] if v["bvid"] == bvid)
+                submitted = next(v for v in self.videos if bvid in v["url"])
+                self.assertEqual(film["prompt"], submitted["prompt"])
+                self.assertIn(original_line, film["prompt"])
+                self.assertNotIn(original_line, self.files["prompts.txt"])
+                self.assertTrue((DOCS / film["cover"]).is_file())
+        self.assertEqual(
+            self.files["prompts.txt"], render(prepare(self.source))["prompts.txt"]
+        )
+
+    def test_video_links_are_normalized(self):
+        bvid = "BV1vpCQzhELt"
+        self.assertEqual(video_id(bvid), (bvid, 1))
+        url = "https://www.bilibili.com/video/" + bvid
+        self.assertEqual(video_id(url + "/?p=2&spm_id_from=share"), (bvid, 2))
+        for invalid in (url + "/other", url + "?p=0", url + "?p=2&p=3", "",
+                        "https://www.bilibili.com.example.org/video/" + bvid,
+                        "javascript:alert(1)", "BVbad", None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                video_id(invalid)
+
+    def test_new_videos_can_be_added_without_changing_the_handbook(self):
+        bare = {"topic": 28, "url": "BV1234567890"}
+        part = {"topic": 28, "url": "https://www.bilibili.com/video/BV1234567890/?p=2"}
+        data = prepare(self.source, [bare, part])
+        row = next(row for row in data["rows"] if row["id"] == 28)
+        self.assertEqual([v["page"] for v in row["videos"]], [1, 2])
+        self.assertNotIn("prompt", row["videos"][0])
+        self.assertNotIn("cover", row["videos"][0])
+        with self.assertRaisesRegex(ValueError, "Duplicate video"):
+            prepare(self.source, [bare, bare])
+        with self.assertRaisesRegex(ValueError, "Unknown video topic"):
+            prepare(self.source, [dict(bare, topic=-1)])
+
+    def test_video_text_is_inert(self):
+        text = "</script><script>example()</script> & <!-- SCRIPT -->"
+        data = prepare(self.source, [{"topic": 28, "url": "BV1234567890", "prompt": text}])
+        page = render(data)["index.html"]
+        self.assertNotIn(text, page)
+        self.assertNotIn("<iframe", page)
 
     def test_stale_shortcut_fails(self):
         self.source["shortcuts"].append({"id": -1, "label": "Missing"})
