@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
+    <meta
+      name="description"
+      content="比较 {{COUNT}} 个场景的原版和建议版 Prompt，按题材检索建筑、历史、诗文和动漫选题，一键复制或切换展示模式。"
+    />
+    <meta name="theme-color" content="#115e50" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2042%2046%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%2242%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%239d422c%22%2F%3E%3Cg%20stroke%3D%22%23fff6e5%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%2018Q16%2017%2021%209Q26%2017%2036%2018M9%2021H33M12%2024V34M30%2024V34M18%2025V33M24%2025V33M9%2034H33M6%2037H36M16%2015H26%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+    />
+    <!-- STYLES -->
+  </head>
+  <body>
+    <noscript
+      >请启用 JavaScript 查看对照手册，或直接下载
+      <a href="prompts.txt">全部建议版 Prompt</a>。</noscript
+    >
+    <div id="wrap">
+      <aside>
+        <div class="brand">
+          <svg viewBox="0 0 42 46" aria-hidden="true">
+            <rect width="42" height="46" rx="5" fill="#9d422c" />
+            <g
+              stroke="#fff6e5"
+              stroke-width="1.5"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M6 18Q16 17 21 9Q26 17 36 18M9 21H33M12 24V34M30 24V34M18 25V33M24 25V33M9 34H33M6 37H36M16 15H26"
+              />
+            </g>
+          </svg>
+          <h2>用 GPT 复原</h2>
+          <p>场景 Prompt 手册 · {{COUNT}} 题</p>
+        </div>
+        <select id="kind" aria-label="按题材筛选"></select>
+        <input
+          type="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          placeholder="搜作品名、地点或编号"
+          aria-label="搜索全部选题"
+          id="search"
+        />
+        <nav id="list" aria-label="选题目录"></nav>
+        <select id="mobilePick" aria-label="选择题目"></select>
+      </aside>
+      <main>
+        <div class="row top">
+          <div class="kicker" id="position"></div>
+          <div class="control">
+            <button id="present" class="soft">展示</button
+            ><button class="square" id="back" aria-label="上一题">‹</button
+            ><button class="square" id="next" aria-label="下一题">›</button>
+          </div>
+        </div>
+        <header>
+          <div class="eyebrow" id="key"></div>
+          <h1 id="title"></h1>
+          <p id="guidance"></p>
+        </header>
+        <div role="group" class="quick" id="quick" aria-label="常看题目"></div>
+        <article class="card">
+          <div class="row">
+            <div id="tabs" role="group" aria-label="比较版本">
+              <button id="proposal">建议版</button
+              ><button id="original">手册原版</button>
+            </div>
+            <span id="label">PROMPT</span>
+          </div>
+          <!-- prettier-ignore -->
+          <p id="prompt" aria-live="polite"><span id="lead"></span><span id="tail"></span></p>
+          <div class="row copier">
+            <div><span id="counter"></span><span id="details"></span></div>
+            <div class="control">
+              <button class="soft" id="copyLead">复制开头</button
+              ><button class="primary" id="copyAll">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <g stroke="currentColor" stroke-width="1.5" fill="none">
+                    <rect x="6" y="6" width="11" height="11" rx="2" />
+                    <path d="M3 13H2V2H13V3" />
+                  </g></svg
+                >复制全文
+              </button>
+            </div>
+          </div>
+          <textarea
+            readonly
+            hidden
+            id="manual"
+            aria-label="手动复制"
+          ></textarea>
+        </article>
+        <div class="notes">
+          <section>
+            <h3 id="whyTitle">为什么这样改</h3>
+            <p id="why"></p>
+          </section>
+          <section>
+            <h3>看样片时</h3>
+            <p id="check"></p>
+          </section>
+        </div>
+        <details id="reviewPanel">
+          <summary>可选 · 把原作核对和盲评分开</summary>
+          <p id="review"></p>
+          <button class="soft" id="copyReview">复制复审建议</button>
+        </details>
+        <footer>
+          <p>
+            两个版本沿用相同的画质和盲评要求。发布作品时，请展示实际使用的输入。
+          </p>
+          <nav class="resources" aria-label="下载与源码">
+            <a href="prompts.txt" download="全部场景-Prompt.txt"
+              >全部 {{COUNT}} 题 ↓</a
+            >
+            <a href="anime.txt" download="动漫建筑-Prompt.txt"
+              >动漫 {{ANIME_COUNT}} 题 ↓</a
+            >
+            <a
+              href="https://github.com/BBuf/scene-prompt-atlas"
+              rel="noopener noreferrer"
+              target="_blank"
+              >GitHub 源码 ↗</a
+            >
+          </nav>
+        </footer>
+      </main>
+    </div>
+    <button id="exit" class="soft">退出展示</button>
+    <div hidden role="status" id="msg"></div>
+    <!-- DATA -->
+    <!-- SCRIPT -->
+  </body>
+</html>
