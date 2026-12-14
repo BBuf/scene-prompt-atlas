@@ -1,15 +1,15 @@
 {
   "quality": "极度真实，照片级质感，电影级画质，消除一切游戏感和廉价CG感。",
   "defaultClosing": "让子 Agent 分段盲评样片，找出破绽，改完复看再交片。",
-  "defaultTopic": 23,
+  "defaultTopic": 50,
   "shortcuts": [
-    {
-      "id": 23,
-      "label": "圆明园"
-    },
     {
       "id": 50,
       "label": "灯塔"
+    },
+    {
+      "id": 23,
+      "label": "圆明园"
     },
     {
       "id": 55,
