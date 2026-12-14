@@ -124,13 +124,19 @@ def prepare(source, videos=(), catalog=None):
             if type(number) is not int or number < 1 or number in ids:
                 raise ValueError(f"Invalid or duplicate topic ID: {number}")
             ids.add(number)
-            fields = ("title", "nav", "meta", "key", "reason", "check", "lead")
+            fields = ("title", "nav", "meta", "key", "reason", "check")
             row = {field: topic[field] for field in fields}
+            complete = "fullPrompt" in topic
+            if complete and ("lead" in topic or "rec" in topic):
+                raise ValueError(f"fullPrompt cannot be combined with lead or rec in topic {number}")
+            row["lead"] = topic["fullPrompt"] if complete else topic["lead"]
             row["rec"] = topic.get("rec", row["lead"])
             if not all(isinstance(s, str) and s.strip() for s in row.values()):
                 raise ValueError(f"Missing text in topic {number}")
-            if any(source["quality"] in row[k] for k in ("lead", "rec")):
+            if not complete and any(source["quality"] in row[k] for k in ("lead", "rec")):
                 raise ValueError(f"Duplicate quality clause in topic {number}")
+            if complete:
+                row["verbatim"] = True
             brief = (
                 f"让没参与制作的子 Agent 分两组复看样片。{group['review']}"
                 f"收齐意见后，{row['check']}核实问题再改，复看后交片。"
@@ -140,7 +146,7 @@ def prepare(source, videos=(), catalog=None):
                 id=number,
                 no=f"{number:02d}",
                 group=index,
-                tail=tail,
+                tail="" if complete else tail,
                 unchanged=row["rec"] == row["lead"],
                 brief=brief,
             ))
@@ -151,9 +157,28 @@ def prepare(source, videos=(), catalog=None):
     if source["defaultTopic"] not in ids or any(s["id"] not in ids for s in shortcuts):
         raise ValueError("Unknown topic ID in defaultTopic or shortcuts")
     collections = {}
-    for slug, name in source.get("collections", {}).items():
+    by_id = {row["id"]: row for row in rows}
+    for slug, spec in source.get("collections", {}).items():
         if not re.fullmatch(r"[a-z][a-z0-9-]*", slug) or slug in ("anime", "prompts", "originals"):
             raise ValueError(f"Invalid collection slug: {slug}")
+        if isinstance(spec, dict):
+            # Fixed selections are independent of later edits to the handbook.
+            fixed = {}
+            for entry in spec["entries"]:
+                number = entry["id"]
+                if type(number) is not int or number not in by_id or number in fixed:
+                    raise ValueError(f"Invalid or duplicate collection topic: {number}")
+                row = by_id[number]
+                prompt = entry.get("prompt", row["lead"] if row.get("verbatim") else None)
+                focus = entry.get("focus")
+                if not all(isinstance(v, str) and v.strip() for v in (prompt, focus)):
+                    raise ValueError(f"Missing fixed prompt or focus for topic {number}")
+                fixed[number] = {"prompt": prompt, "focus": focus}
+            if not fixed:
+                raise ValueError(f"Empty collection: {slug}")
+            collections[slug] = {"name": spec["name"], "ids": list(fixed), "fixed": fixed}
+            continue
+        name = spec
         members = [r["id"] for r in rows if r["title"].startswith(f"《{name}》")]
         if not members:
             raise ValueError(f"Empty collection: {name}")
@@ -226,8 +251,15 @@ def render(data):
         "anime.txt": text_export(anime),
         ".nojekyll": "",
     }
+    by_id = {row["id"]: row for row in rows}
     for slug, collection in data["collections"].items():
-        files[f"{slug}.txt"] = text_export(r for r in rows if r["id"] in collection["ids"])
+        if "fixed" in collection:
+            files[f"{slug}.txt"] = "\n\n".join(
+                f"{by_id[i]['no']}　{by_id[i]['title']}\n{collection['fixed'][i]['prompt']}"
+                for i in collection["ids"]
+            ) + "\n"
+        else:
+            files[f"{slug}.txt"] = text_export(r for r in rows if r["id"] in collection["ids"])
     return files
 
 

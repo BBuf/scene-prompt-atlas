@@ -67,6 +67,34 @@ function open(hash = "") {
 }
 
 // Keep these tests independent of subsequently added models, titles and defaults.
+const baseline = open("#baseline");
+const fixed = data.collections.baseline;
+const entries = fs
+  .readFileSync("docs/baseline.txt", "utf8")
+  .trimEnd()
+  .split("\n\n");
+assert.equal(baseline.el("kind").value, "baseline");
+assert.equal(baseline.el("mobilePick").options.length, fixed.ids.length);
+for (const [index, id] of fixed.ids.entries()) {
+  assert.equal(+baseline.el("mobilePick").value, id);
+  assert(baseline.el("tabs").hidden);
+  assert(baseline.el("copyLead").hidden);
+  assert.equal(baseline.copy("copyAll"), fixed.fixed[id].prompt);
+  assert.equal(entries[index].split("\n")[1], fixed.fixed[id].prompt);
+  if (index < fixed.ids.length - 1) baseline.click("next");
+}
+assert.equal(baseline.w.location.hash, "#baseline/77");
+assert(baseline.el("next").disabled);
+baseline.change("search", "米易枇杷园");
+assert.equal(baseline.w.location.hash, "#77");
+assert.equal(baseline.copy("copyAll"), fixed.fixed[77].prompt);
+baseline.change("kind", "baseline");
+baseline.change("mobilePick", "56");
+assert.equal(baseline.w.location.hash, "#baseline/56");
+baseline.change("kind", "-1");
+assert(!baseline.el("tabs").hidden);
+assert(!baseline.el("copyLead").hidden);
+baseline.close();
 data.defaultTopic = topic.id;
 data.defaultModel = a;
 data.models[b] = { provider: "Example", name: "Test B", mode: "Mode B" };
@@ -86,6 +114,18 @@ const changed = { ...clip, bvid: "BV0000000004", prompt: lamp.prompt + "。" };
 const missing = { ...clip, bvid: "BV0000000005" };
 delete missing.prompt;
 topic.videos = [clip, lamp, { ...clip, page: 2 }, other, changed, missing];
+const locked = open("#baseline/50/" + changed.bvid);
+assert.equal(locked.copy("copyAll"), lamp.prompt);
+assert.equal(locked.el("modelPick").options.length, 3);
+assert(locked.el("filmPick").hidden);
+locked.click("compareToggle");
+assert.equal(
+  locked.w.location.hash,
+  "#baseline/50/" + lamp.bvid + "~" + clip.bvid,
+);
+locked.change("kind", "-1");
+assert(!locked.el("filmPick").hidden);
+locked.close();
 const { w, el, click, copy, change, close } = open();
 assert.equal(el("modelPick").value, a);
 assert.equal(el("modelPick").options.length, 3);

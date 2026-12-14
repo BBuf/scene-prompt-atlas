@@ -1,6 +1,6 @@
 # 用 GPT 复原 · 场景 Prompt 手册
 
-[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载成片原始 Prompt](https://bbuf.github.io/scene-prompt-atlas/originals.txt) · [下载全部 76 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
+[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载成片原始 Prompt](https://bbuf.github.io/scene-prompt-atlas/originals.txt) · [下载全部 77 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt)
 
 ## 同一条 Prompt，换一个模型再拍
 
@@ -17,7 +17,22 @@
 | [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
 | 从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) |
 
-手册共收录 76 个选题。目录里带播放标记的题目已有成片，按题材筛选时选「有成片」即可集中查看。其他选题可以先看手册里的两版 Prompt、修改理由和样片检查建议。
+手册共收录 77 个选题。目录里带播放标记的题目已有成片，按题材筛选时选「有成片」即可集中查看。其他选题可以先看手册里的两版 Prompt、修改理由和样片检查建议。
+
+## 六道长期对照题
+
+[依次浏览六题](https://bbuf.github.io/scene-prompt-atlas/#baseline) · [下载六条固定原文](https://bbuf.github.io/scene-prompt-atlas/baseline.txt)
+
+每次复拍都从同一份文字开始。灯塔和圆明园沿用首发成片的输入，米易枇杷园保留创作者给出的全文，其余三题固定为入选时的建议版。这里仅展示题号、输入都完全匹配的作品。手册其他版本仍可从普通目录打开。
+
+| 选题 | 观看时可以留意 |
+| --- | --- |
+| [《灵笼》灯塔](https://bbuf.github.io/scene-prompt-atlas/#baseline/50) | 外壳的一排舱窗与舱内楼层 |
+| [圆明园](https://bbuf.github.io/scene-prompt-atlas/#baseline/23) | 相邻两景之间的岸线、桥和水路 |
+| [《清明上河图》全卷](https://bbuf.github.io/scene-prompt-atlas/#baseline/02) | 来往行人、车马和船只之间的互动 |
+| [《滕王阁序》](https://bbuf.github.io/scene-prompt-atlas/#baseline/28) | 秋宴的热闹和王勃的客愁 |
+| [《凡人修仙传》天星城](https://bbuf.github.io/scene-prompt-atlas/#baseline/56) | 从海港通往山顶的街巷 |
+| [米易县草场镇的枇杷园](https://bbuf.github.io/scene-prompt-atlas/#baseline/77) | 山脊、果园和水库边的蓝桥 |
 
 ## 《凡人修仙传》场景专题
 
@@ -44,9 +59,10 @@
 | 历史现场 | 8 | [庞贝的第一炉面包](https://bbuf.github.io/scene-prompt-atlas/#36) |
 | 历史假设 | 2 | [阿房宫](https://bbuf.github.io/scene-prompt-atlas/#21) |
 | 原创想象 | 5 | [火星第一家菜市场](https://bbuf.github.io/scene-prompt-atlas/#48) |
+| 家乡实景 | 1 | [米易枇杷园](https://bbuf.github.io/scene-prompt-atlas/#77) |
 
 - 按作品、地点、编号、模型名或模式搜索。用左右方向键在当前结果中切换题目。
-- 点「手册原版」或「建议版」查看差异。69 题调整了开头，7 题沿用原句。可以分别复制全文、开头和复审建议。
+- 点「手册原版」或「建议版」查看差异。69 题调整了开头，7 题沿用原句。米易枇杷园单独保留完整输入，不加公共结尾。
 - 点「展示」隐藏目录和说明，按 `Esc` 退出。展示「原始 Prompt」时会保留制作模型和模式，复制全文时只复制原文。
 - 分享地址栏里的链接会保留题号和版本。可对照 [龙骨村原版](https://bbuf.github.io/scene-prompt-atlas/#49/original) 和 [建议版](https://bbuf.github.io/scene-prompt-atlas/#49)。
 - 「复制对照链接」会固定到当前这条视频和对应的原始 Prompt。以后同题发布新片，旧链接仍能定位到这条视频。
@@ -92,8 +108,8 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8000
 
 ## 修改与构建
 
-- [`data/handbook.json`](data/handbook.json) 保存题材、选题、公共结尾和首页快捷入口。新增选题时分配一个尚未使用的正整数 `id`，保持已有编号不变，以免分享链接失效。专题由 `collections` 配置，按标题开头的作品名自动收录选题并生成专题下载文件。
-- `lead` 为原版开头，`rec` 为建议版开头。省略 `rec` 表示沿用原句。构建时自动拼接公共画质要求和题材对应的盲评要求。
+- [`data/handbook.json`](data/handbook.json) 保存题材、选题、公共结尾和首页快捷入口。新增选题时分配一个尚未使用的正整数 `id`，保持已有编号不变，以免分享链接失效。专题由 `collections` 配置。作品名专题按标题前缀自动收录。长期对照专题按 `entries` 的指定顺序保存固定输入与对照重点，生成同序的 TXT。
+- `lead` 为原版开头，`rec` 为建议版开头。省略 `rec` 表示沿用原句。构建时自动拼接公共画质要求和题材对应的盲评要求。需整段保留时只填 `fullPrompt`。这一类选题在长期对照清单里可直接引用全文。
 - [`src/`](src/) 包含页面模板、样式和交互逻辑。[`scripts/build.py`](scripts/build.py) 使用 Python 3 标准库生成完整网页和各组下载文本。
 - [`tests/`](tests/) 检查原有题号、原始 Prompt、视频地址、分 P、文本导出和生成文件的一致性。
 

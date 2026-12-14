@@ -323,6 +323,14 @@ h1 {
   letter-spacing: 0.11em;
   color: var(--red);
 }
+#fixedLabel {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 5px 12px;
+  background: #edf3eb;
+  border-radius: 7px;
+}
 #prompt {
   font: 600 clamp(20px, 1.76vw, 28px) / 1.8 var(--serif);
   margin: 16px 0 18px;

@@ -38,6 +38,7 @@ const allTopics = -1,
   pairsOnly = -3;
 const regularNote = $("footnote").textContent.trim();
 let picked = null,
+  currentRow,
   film,
   partner,
   mode = "proposal",
@@ -71,7 +72,30 @@ option($("kind"), "全部题材 · " + rows.length, allTopics);
 if (filmed.length) option($("kind"), "有成片 · " + filmed.length, filmsOnly);
 if (pairs.size) option($("kind"), "可对比 · " + pairs.size, pairsOnly);
 for (const [slug, group] of series) {
-  const label = "《" + group.name + "》";
+  const label = group.fixed ? group.name : "《" + group.name + "》";
+  if (group.fixed) {
+    // Keep the selected text and order even when the handbook or model changes.
+    group.records = new Map(
+      group.ids.map((id) => {
+        const row = byId.get(id),
+          { prompt, focus } = group.fixed[id];
+        const videos = row.videos?.filter((v) => v.prompt === prompt);
+        return [
+          id,
+          {
+            ...row,
+            lead: prompt,
+            rec: prompt,
+            tail: "",
+            verbatim: true,
+            unchanged: true,
+            reason: focus,
+            videos: videos?.length ? videos : undefined,
+          },
+        ];
+      }),
+    );
+  }
   option($("kind"), label + " · " + group.ids.length, slug);
   const link = dom("a", "", label + " " + group.ids.length + " 题 ↓");
   link.href = slug + ".txt";
@@ -97,7 +121,7 @@ function makeShortcuts() {
   $("quick").replaceChildren();
   for (const { id, label } of entries) {
     const b = dom("button", "", label);
-    if (byId.get(id).videos) tagFilm(b);
+    if ((collection?.records?.get(id) || byId.get(id)).videos) tagFilm(b);
     b.dataset.id = id;
     b.onclick = () => {
       if (!collection && (filter !== allTopics || $("search").value))
@@ -109,7 +133,9 @@ function makeShortcuts() {
   if (!collection) {
     for (const [slug, group] of series) {
       const b = dom("button", "seriesLink", group.name);
-      b.title = "浏览《" + group.name + "》全部 " + group.ids.length + " 题";
+      b.title = group.fixed
+        ? "同一份 Prompt，换个模型再拍"
+        : "浏览《" + group.name + "》全部 " + group.ids.length + " 题";
       b.onclick = () => {
         setFilter(slug);
         activate(group.ids[0]);
@@ -127,32 +153,36 @@ function setFilter(i) {
 }
 function makeList() {
   const q = searchKey($("search").value);
-  matches = rows.filter(
-    (x) =>
-      (filter === allTopics ||
-        x.group === filter ||
-        series.get(filter)?.ids.includes(x.id) ||
-        (filter === filmsOnly && x.videos) ||
-        (filter === pairsOnly && pairs.has(x.id))) &&
-      searchKey(
-        [
-          x.no,
-          x.title,
-          x.nav,
-          x.meta,
-          x.key,
-          groups[x.group].name,
-          ...(x.videos || []).map(filmTerms),
-        ].join(" "),
-      ).includes(q),
-  );
+  const collection = series.get(filter);
+  matches = collection?.records
+    ? [...collection.records.values()]
+    : rows.filter(
+        (x) =>
+          (filter === allTopics ||
+            x.group === filter ||
+            series.get(filter)?.ids.includes(x.id) ||
+            (filter === filmsOnly && x.videos) ||
+            (filter === pairsOnly && pairs.has(x.id))) &&
+          searchKey(
+            [
+              x.no,
+              x.title,
+              x.nav,
+              x.meta,
+              x.key,
+              groups[x.group].name,
+              ...(x.videos || []).map(filmTerms),
+            ].join(" "),
+          ).includes(q),
+      );
   const list = $("list"),
     menu = $("mobilePick");
   list.replaceChildren();
   menu.replaceChildren();
   let cat = -1;
+  if (collection?.fixed) list.append(dom("div", "name", collection.name));
   for (const x of matches) {
-    if (cat !== x.group) {
+    if (!collection?.fixed && cat !== x.group) {
       cat = x.group;
       list.append(dom("div", "name", groups[cat].name));
     }
@@ -344,6 +374,7 @@ function setChoices(pane, video, peers, videos) {
 function setPane(pane, video, previous, peers, videos) {
   pane.root.hidden = !video;
   pane.shareFilm.textContent = partner ? "复制单片链接" : "复制对照链接";
+  if (video) setChoices(pane, video, peers, videos);
   if (previous === video) return;
   stopPlayer(pane);
   pane.filmCover.hidden = true;
@@ -355,7 +386,6 @@ function setPane(pane, video, previous, peers, videos) {
     pane.playFilm.onclick = pane.shareFilm.onclick = null;
     return;
   }
-  setChoices(pane, video, peers, videos);
   const page = video.page === 1 ? "" : "?p=" + video.page;
   pane.watch.href = "https://www.bilibili.com/video/" + video.bvid + "/" + page;
   pane.playFilm.setAttribute(
@@ -405,7 +435,9 @@ function setFilm(row, video, other) {
     });
   };
   $("footnote").textContent = !film
-    ? regularNote
+    ? row.verbatim
+      ? "复制全文会保留原文，不会附加手册的通用结尾。"
+      : regularNote
     : film.prompt
       ? "原始 Prompt 保留制作时的输入。同一条输入有多个模型的成片时，可以切换或并排观看。"
       : "这条视频的原始 Prompt 暂未收录。页面展示的是手册中的参考版本。";
@@ -416,7 +448,9 @@ function defaultMode(video) {
 }
 
 function draw() {
-  const x = byId.get(picked);
+  const x = currentRow;
+  const single = x.verbatim && (!film?.prompt || film.prompt === x.lead);
+  if (single) mode = defaultMode(film);
   const published = mode === "published";
   const orig = mode === "original";
   $("modelCredit").hidden = !published;
@@ -426,35 +460,49 @@ function draw() {
   for (const tab of ["published", "original", "proposal"]) {
     $(tab).setAttribute("aria-pressed", String(mode === tab));
   }
-  $("proposal").textContent = x.unchanged && !film ? "沿用原句" : "建议版";
+  $("fixedLabel").hidden = !single;
+  $("fixedLabel").textContent = series.get(filter)?.fixed
+    ? "长期对照 · 固定 Prompt"
+    : "原始 Prompt";
+  $("label").hidden = !!single;
+  $("tabs").hidden = !!single;
+  $("original").hidden = !!x.verbatim;
+  $("proposal").textContent = x.verbatim
+    ? "固定原文"
+    : x.unchanged && !film
+      ? "沿用原句"
+      : "建议版";
   if (published) {
     // Never add the handbook's current quality clause to a past submission.
     const hasLead = film.prompt.startsWith(x.lead);
     $("lead").textContent = hasLead ? x.lead : film.prompt;
     $("tail").textContent = hasLead ? film.prompt.slice(x.lead.length) : "";
-    $("copyLead").hidden = !hasLead;
+    $("copyLead").hidden = !hasLead || !!x.verbatim;
   } else {
     $("lead").textContent = orig ? x.lead : x.rec;
     $("tail").textContent = x.tail;
-    $("copyLead").hidden = false;
+    $("copyLead").hidden = !!x.verbatim;
   }
   $("counter").textContent = Array.from($("prompt").textContent).length + " 字";
   const note = published
     ? partner
       ? "两片共用原始输入"
       : "本片实际输入"
-    : x.unchanged
-      ? "手册两版相同"
-      : film
-        ? "手册参考"
-        : "画质和盲评结尾相同";
+    : x.verbatim
+      ? "逐字保留"
+      : x.unchanged
+        ? "手册两版相同"
+        : film
+          ? "手册参考"
+          : "画质和盲评结尾相同";
   $("details").textContent = "　·　" + note;
   $("manual").hidden = true;
   hideToast();
 }
 
 function activate(id, opts = {}) {
-  const x = byId.get(id);
+  const collection = series.get(filter);
+  const x = collection?.records?.get(id) || byId.get(id);
   if (!x) return;
   if (filter === pairsOnly && !opts.clip) opts = { ...opts, ...pairs.get(id) };
   const pinned = x.videos?.find((v) => filmKey(v) === opts.clip);
@@ -462,7 +510,8 @@ function activate(id, opts = {}) {
   const other =
     pinned &&
     x.videos.find((v) => filmKey(v) === opts.pair && comparable(pinned, v));
-  const changed = picked !== id || film !== video || partner !== other;
+  const changed = currentRow !== x || film !== video || partner !== other;
+  currentRow = x;
   if (changed) setFilm(x, video, other);
   if (opts.version) mode = opts.version;
   else if (changed || opts.reset) mode = defaultMode(video);
@@ -472,12 +521,18 @@ function activate(id, opts = {}) {
     (series.get(filter)?.name || g.name) + "　/　手册第 " + x.no + " 题";
   $("key").textContent = x.key;
   $("title").textContent = x.title;
-  $("guidance").textContent = g.desc;
-  $("whyTitle").textContent = film
-    ? "手册里的建议"
-    : x.unchanged
-      ? "建议沿用原句"
-      : "为什么这样改";
+  $("guidance").textContent = collection?.fixed
+    ? "每次复拍都用下方这段原文。这里仅展示输入逐字相同的成片。"
+    : g.desc;
+  $("whyTitle").textContent = collection?.fixed
+    ? "对照重点"
+    : x.verbatim
+      ? "认出家乡的细节"
+      : film
+        ? "手册里的建议"
+        : x.unchanged
+          ? "建议沿用原句"
+          : "为什么这样改";
   $("why").textContent = x.reason;
   $("check").textContent = x.check;
   $("reviewPanel").open = false;
@@ -497,7 +552,7 @@ function filmPath(video, other) {
   return "/" + filmKey(video) + (other ? "~" + filmKey(other) : "");
 }
 function linkHash() {
-  const row = byId.get(picked);
+  const row = currentRow;
   const clip =
     partner || film !== defaultFilm(row) ? filmPath(film, partner) : "";
   const version = mode === defaultMode(film) ? "" : "/" + mode;
@@ -583,7 +638,12 @@ $("search").oninput = () => {
     !searchKey(filmTerms(film)).includes(searchKey($("search").value))
   )
     activate(picked, { noScroll: true });
-  else if (leavingSeries) updateHash();
+  else if (leavingSeries)
+    activate(picked, {
+      noScroll: true,
+      clip: film && filmKey(film),
+      pair: partner && filmKey(partner),
+    });
 };
 $("search").onkeydown = (e) => {
   if (e.isComposing) return;

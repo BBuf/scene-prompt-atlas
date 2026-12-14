@@ -22,7 +22,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_established_links_and_prompts(self):
         topics = {t["id"]: t for t in self.data["rows"]}
-        self.assertTrue(set(range(1, 77)).issubset(topics))
+        self.assertTrue(set(range(1, 78)).issubset(topics))
         self.assertEqual(topics[23]["title"], "圆明园全园")
         self.assertEqual(topics[28]["title"], "《滕王阁序》")
         self.assertEqual(topics[55]["title"], "《秦时明月》墨家机关城")
@@ -33,10 +33,48 @@ class HandbookTests(unittest.TestCase):
             with self.subTest(topic=row["no"]):
                 for version in ("lead", "rec"):
                     full = row[version] + row["tail"]
-                    self.assertEqual(full.count(quality), 1)
-                    self.assertIn("分段盲评", full)
+                    if row.get("verbatim"):
+                        self.assertEqual(row["tail"], "")
+                        self.assertEqual(full, row["lead"])
+                    else:
+                        self.assertEqual(full.count(quality), 1)
+                        self.assertIn("分段盲评", full)
                 self.assertEqual(row["unchanged"], row["lead"] == row["rec"])
                 self.assertIn(row["check"], row["brief"])
+
+    def test_miyi_keeps_the_supplied_prompt_verbatim(self):
+        prompt = (
+            "为四川省攀枝花市米易县草场镇的枇杷园制作一部实景宣传片。"
+            "深入研究当地真实的地形地貌和果园风光，结合震撼的航拍视角，"
+            "还原阳光下漫山遍野的枇杷园，照片级真实感，AAA 级质量。"
+            "希望不用看地名，一眼就能认出自己的家乡。"
+        )
+        row = next(r for r in self.data["rows"] if r["id"] == 77)
+        self.assertTrue(row["verbatim"])
+        self.assertEqual(row["rec"] + row["tail"], prompt)
+        for name in ("prompts.txt", "baseline.txt"):
+            self.assertIn(f"77　{row['title']}\n{prompt}\n", self.files[name])
+        self.assertNotIn(prompt, self.files["anime.txt"])
+        self.assertNotIn(prompt, self.files["fanren.txt"])
+
+    def test_fixed_inputs_do_not_follow_handbook_edits(self):
+        series = self.data["collections"]["baseline"]
+        self.assertEqual(series["ids"], [50, 23, 2, 28, 56, 77])
+        by_id = {r["id"]: r for r in self.data["rows"]}
+        for i in (50, 23):
+            prompt = series["fixed"][i]["prompt"]
+            self.assertIn(prompt, [v.get("prompt") for v in by_id[i]["videos"]])
+        self.source["quality"] = "新的公共结尾。"
+        rebuilt = render(prepare(self.source))
+        self.assertEqual(rebuilt["baseline.txt"], self.files["baseline.txt"])
+        self.assertNotEqual(rebuilt["prompts.txt"], self.files["prompts.txt"])
+
+    def test_invalid_fixed_inputs_are_rejected(self):
+        entries = self.source["collections"]["baseline"]["entries"]
+        for extra in (entries[0], {"id": 9999}, {"id": 1, "focus": "不允许隐式引用手册"}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.source["collections"]["baseline"]["entries"] = entries + [extra]
+                prepare(self.source)
 
     def test_downloads_match_displayed_suggestions(self):
         for name, slug in (("prompts.txt", None), ("anime.txt", "anime")):
