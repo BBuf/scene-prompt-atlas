@@ -1,5 +1,6 @@
 """Regression tests for the public handbook. Run from the repository root."""
 
+import hashlib
 import json
 import re
 import unittest
@@ -16,6 +17,8 @@ class HandbookTests(unittest.TestCase):
         self.files = render(self.data)
 
     def test_checked_in_site_is_up_to_date(self):
+        self.assertNotIn("originals.txt", self.files)
+        self.assertFalse((DOCS / "originals.txt").exists())
         for name, content in self.files.items():
             with self.subTest(name=name):
                 self.assertEqual((DOCS / name).read_bytes(), content.encode("utf-8"))
@@ -30,7 +33,6 @@ class HandbookTests(unittest.TestCase):
         self.assertEqual(self.data["groups"][topics[65]["group"]]["slug"], "anime")
         quality = self.source["quality"]
         self.assertEqual(len({row["rec"] for row in topics.values()}), len(topics))
-        self.assertEqual(len({row["tail"] for row in topics.values()}), len(topics))
         self.assertGreaterEqual(len({row["duration"] for row in topics.values()}), 4)
         for row in topics.values():
             with self.subTest(topic=row["no"]):
@@ -41,13 +43,16 @@ class HandbookTests(unittest.TestCase):
                 self.assertEqual(full.count(quality), 1)
                 self.assertEqual(full.count("\n\n"), 1)
                 self.assertNotRegex(full, r"[?？]|[Bb]lender|\{duration\}")
-                for word in ("子 Agent", "分段", "盲评", "复看", "交付"):
-                    self.assertIn(word, row["tail"])
-                self.assertIn(row["check"], row["brief"])
+                group = self.source["groups"][row["group"]]
+                loop = group.get("reviewLoop", self.source["reviewLoop"])
+                self.assertEqual(row["tail"], "\n\n" + quality + loop + group["closing"])
+                self.assertNotIn("brief", row)
+                self.assertNotIn("review", row)
         self.assertIn("乾隆初年", topics[23]["rec"])
-        self.assertIn("从卷首到卷尾", topics[2]["rec"])
+        self.assertRegex(topics[2]["rec"], "全卷|从卷首到卷尾|整[幅卷]")
         self.assertIn("实景", topics[77]["rec"])
-        self.assertNotIn('id="original"', self.files["index.html"])
+        for token in ('id="original"', 'id="published"', 'id="proposal"', 'originals.txt'):
+            self.assertNotIn(token, self.files["index.html"])
 
     def test_duration_is_required_once(self):
         topic = self.source["groups"][0]["topics"][0]
@@ -56,7 +61,7 @@ class HandbookTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one duration"):
                 prepare(self.source)
 
-    def test_miyi_keeps_the_supplied_prompt_verbatim(self):
+    def test_miyi_keeps_the_supplied_prompt_in_source_only(self):
         prompt = (
             "为四川省攀枝花市米易县草场镇的枇杷园制作一部实景宣传片。"
             "深入研究当地真实的地形地貌和果园风光，结合震撼的航拍视角，"
@@ -64,20 +69,19 @@ class HandbookTests(unittest.TestCase):
             "希望不用看地名，一眼就能认出自己的家乡。"
         )
         row = next(r for r in self.data["rows"] if r["id"] == 77)
-        self.assertIn(f"77　{row['title']}\n{prompt}\n", self.files["baseline.txt"])
-        self.assertNotIn(prompt, self.files["prompts.txt"])
-        self.assertIn(row["rec"] + row["tail"], self.files["prompts.txt"])
-        self.assertNotIn(prompt, self.files["anime.txt"])
-        self.assertNotIn(prompt, self.files["fanren.txt"])
+        source = next(v for v in self.videos if "BV18RCXztER4" in v["url"])
+        self.assertEqual(source["prompt"], prompt)
+        for content in self.files.values():
+            self.assertNotIn(prompt, content)
+        for name in ("baseline.txt", "prompts.txt"):
+            self.assertIn(row["rec"] + row["tail"], self.files[name])
         film = next(v for v in row["videos"] if v["bvid"] == "BV18RCXztER4")
-        self.assertEqual(film["prompt"], prompt)
+        self.assertNotIn("prompt", film)
+        self.assertEqual(film["inputKey"], hashlib.sha256(prompt.encode("utf-8")).hexdigest())
+        self.assertIs(film["matchesText"], False)
         self.assertEqual(film["title"], "《枇杷黄了》")
         self.assertEqual(film["duration"], "01:04")
         self.assertEqual(film["model"], "gpt-6-3-astra-persistent")
-        self.assertIn(
-            "https://www.bilibili.com/video/BV18RCXztER4/\n" + prompt,
-            self.files["originals.txt"],
-        )
         self.assertTrue((DOCS / film["cover"]).is_file())
         self.assertEqual(film["credits"], "credits/BV18RCXztER4.html")
         self.assertTrue((DOCS / film["credits"]).is_file())
@@ -94,26 +98,27 @@ class HandbookTests(unittest.TestCase):
             start = right
         self.assertEqual(start, "01:04.00")
 
-    def test_fixed_inputs_do_not_follow_handbook_edits(self):
+    def test_curated_collection_uses_current_text_in_declared_order(self):
         series = self.data["collections"]["baseline"]
-        self.assertEqual(series["ids"], [50, 23, 2, 28, 56, 77])
+        self.assertEqual(series, {"name": "六景对照", "ids": [50, 23, 2, 28, 56, 77]})
         by_id = {r["id"]: r for r in self.data["rows"]}
-        for i in (50, 23, 77):
-            prompt = series["fixed"][i]["prompt"]
-            self.assertIn(prompt, [v.get("prompt") for v in by_id[i]["videos"]])
+        expected = []
+        for i in series["ids"]:
+            row = by_id[i]
+            expected.append(f"{row['no']}　{row['title']}\n{row['rec']}{row['tail']}")
+        self.assertEqual(self.files["baseline.txt"], "\n\n".join(expected) + "\n")
         self.source["quality"] = "新的公共结尾。"
         rebuilt = render(prepare(self.source))
-        self.assertEqual(rebuilt["baseline.txt"], self.files["baseline.txt"])
+        self.assertEqual(rebuilt["baseline.txt"].count(self.source["quality"]), len(expected))
         self.assertNotEqual(rebuilt["prompts.txt"], self.files["prompts.txt"])
 
-    def test_invalid_fixed_inputs_are_rejected(self):
-        entries = self.source["collections"]["baseline"]["entries"]
-        for extra in (entries[0], {"id": 9999}, {"id": 1, "focus": "不允许隐式引用手册"}):
-            with self.subTest(extra=extra), self.assertRaises(ValueError):
-                self.source["collections"]["baseline"]["entries"] = entries + [extra]
+    def test_invalid_collection_ids_are_rejected(self):
+        for ids in ([1, 1], [9999], [True], ["1"], [], None):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                self.source["collections"]["baseline"]["ids"] = ids
                 prepare(self.source)
 
-    def test_downloads_match_displayed_suggestions(self):
+    def test_downloads_match_displayed_prompts(self):
         for name, slug in (("prompts.txt", None), ("anime.txt", "anime")):
             with self.subTest(name=name):
                 expected = sorted(
@@ -155,7 +160,7 @@ class HandbookTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate topic ID"):
             prepare(self.source)
 
-    def test_published_prompts_are_separate_from_handbook_versions(self):
+    def test_published_inputs_do_not_leak_into_page_or_downloads(self):
         rows = {row["id"]: row for row in self.data["rows"]}
         for topic, bvid, original_line in (
             (23, "BV1vpCQzhELt", "四十幅画，靠着哪些水路和园路才能连起来？"),
@@ -167,11 +172,13 @@ class HandbookTests(unittest.TestCase):
                 self.assertEqual(self.data["models"][film["model"]], {
                     "provider": "OpenAI", "name": "GPT-6.3 Astra", "mode": "持续模式",
                 })
-                self.assertIn(film["prompt"], self.files["originals.txt"])
-                self.assertIn(submitted["url"], self.files["originals.txt"])
-                self.assertEqual(film["prompt"], submitted["prompt"])
-                self.assertIn(original_line, film["prompt"])
-                self.assertNotIn(original_line, self.files["prompts.txt"])
+                self.assertIn(original_line, submitted["prompt"])
+                self.assertNotIn("prompt", film)
+                self.assertIs(film["matchesText"], False)
+                digest = hashlib.sha256(submitted["prompt"].encode("utf-8")).hexdigest()
+                self.assertEqual(film["inputKey"], digest)
+                for content in self.files.values():
+                    self.assertNotIn(original_line, content)
                 self.assertTrue((DOCS / film["cover"]).is_file())
         self.assertEqual(
             self.files["prompts.txt"], render(prepare(self.source))["prompts.txt"]
@@ -194,9 +201,11 @@ class HandbookTests(unittest.TestCase):
         data = prepare(self.source, [bare, part])
         row = next(row for row in data["rows"] if row["id"] == 28)
         self.assertEqual([v["page"] for v in row["videos"]], [1, 2])
-        self.assertNotIn("prompt", row["videos"][0])
+        for video in row["videos"]:
+            for key in ("prompt", "promptFrom", "inputKey", "matchesText"):
+                self.assertNotIn(key, video)
         self.assertNotIn("cover", row["videos"][0])
-        self.assertEqual(render(data)["originals.txt"], "")
+        self.assertNotIn("originals.txt", render(data))
         with self.assertRaisesRegex(ValueError, "Duplicate video"):
             prepare(self.source, [bare, bare])
         with self.assertRaisesRegex(ValueError, "Unknown video topic"):
@@ -204,7 +213,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_video_text_is_inert(self):
         text = "</script><script>example()</script> & <!-- SCRIPT -->"
-        video = {"topic": 28, "url": "BV1234567890", "prompt": text,
+        video = {"topic": 28, "url": "BV1234567890", "caption": text,
                  "model": self.data["defaultModel"]}
         data = prepare(self.source, [video])
         page = render(data)["index.html"]
@@ -216,7 +225,7 @@ class HandbookTests(unittest.TestCase):
         self.catalog["defaultModel"] = "other"
         data = prepare(self.source, self.videos, self.catalog)
         self.assertEqual(data["defaultModel"], "other")
-        self.assertEqual(render(data)["originals.txt"], self.files["originals.txt"])
+        self.assertEqual(data["rows"], self.data["rows"])
         for invalid in (None, "unregistered"):
             with self.subTest(model=invalid), self.assertRaisesRegex(ValueError, "unknown model"):
                 prepare(self.source, [dict(self.videos[0], model=invalid)])
@@ -231,7 +240,7 @@ class HandbookTests(unittest.TestCase):
             with self.subTest(spec=invalid), self.assertRaisesRegex(ValueError, "model"):
                 prepare(self.source, [], self.catalog)
 
-    def test_rerun_preserves_exact_prompt_and_multipart_reference(self):
+    def test_rerun_preserves_exact_identity_and_multipart_reference(self):
         self.catalog["models"]["other"] = {"provider": "Example", "name": "Test"}
         text = " 第一行。\n第二行？ "
         original = {"topic": 50, "model": self.data["defaultModel"], "prompt": text,
@@ -241,12 +250,34 @@ class HandbookTests(unittest.TestCase):
         changed = dict(original, url="BV1111111111", prompt=text.replace("？", "！"))
         data = prepare(self.source, [rerun, original, changed], self.catalog)
         row = next(t for t in data["rows"] if t["id"] == 50)
-        self.assertEqual([v["prompt"] for v in row["videos"]], [text, text, changed["prompt"]])
-        export = render(data)["originals.txt"]
-        self.assertEqual(export.count(text), 1)
-        self.assertEqual(export.count(changed["prompt"]), 1)
-        self.assertIn(original["url"], export)
-        self.assertIn("Example · Test　https://www.bilibili.com/video/BV9876543210/", export)
+        keys = [v["inputKey"] for v in row["videos"]]
+        self.assertEqual(keys[0], hashlib.sha256(text.encode("utf-8")).hexdigest())
+        self.assertEqual(keys[0], keys[1])
+        self.assertNotEqual(keys[0], keys[2])
+        for video in row["videos"]:
+            self.assertNotIn("prompt", video)
+            self.assertNotIn("promptFrom", video)
+            self.assertIs(video["matchesText"], False)
+        self.assertNotIn(json.dumps(text, ensure_ascii=False), render(data)["index.html"])
+
+    def test_video_match_requires_the_exact_current_full_prompt(self):
+        topic = next(r for r in self.data["rows"] if r["id"] == 50)
+        text = topic["rec"] + topic["tail"]
+        original = {"topic": 50, "model": self.data["defaultModel"], "url": "BV1234567890",
+                    "prompt": text}
+        rerun = {"topic": 50, "model": original["model"], "url": "BV9876543210",
+                 "promptFrom": original["url"]}
+        clips = [original, rerun, dict(original, url="BV1111111111", prompt=text + " "),
+                 dict(original, url="BV2222222222", prompt=topic["rec"])]
+        data = prepare(self.source, clips)
+        videos = next(r for r in data["rows"] if r["id"] == 50)["videos"]
+        self.assertEqual([v["matchesText"] for v in videos], [True, True, False, False])
+        self.assertEqual(len({v["inputKey"] for v in videos}), 3)
+        self.source["quality"] = "另一种画质要求。"
+        revised = prepare(self.source, clips)
+        after = next(r for r in revised["rows"] if r["id"] == 50)["videos"]
+        self.assertFalse(any(v["matchesText"] for v in after))
+        self.assertEqual([v["inputKey"] for v in after], [v["inputKey"] for v in videos])
 
     def test_rerun_cannot_inherit_missing_or_ambiguous_originals(self):
         base = {"topic": 23, "model": self.data["defaultModel"], "url": "BV1234567890"}

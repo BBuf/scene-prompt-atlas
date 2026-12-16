@@ -1,6 +1,7 @@
 """Build the self-contained handbook and its UTF-8 prompt collections."""
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -54,6 +55,10 @@ def validate_models(catalog):
         labels.add(label)
 
 
+def full_prompt(row):
+    return row["rec"] + row["tail"]
+
+
 def attach_videos(rows, videos, models):
     """A rerun can cite a verbatim input on the same topic, in either file order."""
     by_id = {row["id"]: row for row in rows}
@@ -83,9 +88,11 @@ def attach_videos(rows, videos, models):
                 value = video[field]
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"Invalid video {field} for topic {topic}")
-                item[field] = value
-        if "prompt" in item:
-            originals[key] = item["prompt"]
+                if field == "prompt":
+                    originals[key] = value
+                    references.append((item, key))
+                else:
+                    item[field] = value
         item.setdefault("title", row["title"])
         cover = f"covers/{bvid}.jpg"
         if (DOCS / cover).is_file():
@@ -100,11 +107,14 @@ def attach_videos(rows, videos, models):
     for item, key in references:
         if key not in originals:
             raise ValueError(f"promptFrom must point to a recorded original on the same topic: {key}")
-        item["prompt"] = originals[key]
+        # The page compares recordings by exact input, without embedding past text.
+        prompt = originals[key]
+        item["inputKey"] = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        item["matchesText"] = prompt == full_prompt(by_id[key[0]])
 
 
 def prepare(source, videos=(), catalog=None):
-    """Build suggestions independently from recorded inputs and fixed comparisons."""
+    """Build one prompt per topic for the site and every collection."""
     if catalog is None:
         catalog = json.loads(MODELS.read_text(encoding="utf-8"))
     validate_models(catalog)
@@ -122,6 +132,7 @@ def prepare(source, videos=(), catalog=None):
             "ids": [topic["id"] for topic in group["topics"]],
         })
         review_loop = group.get("reviewLoop", source["reviewLoop"])
+        tail = "\n\n" + source["quality"] + review_loop + group["closing"]
         for topic in group["topics"]:
             number = topic["id"]
             if type(number) is not int or number < 1 or number in ids:
@@ -129,21 +140,19 @@ def prepare(source, videos=(), catalog=None):
             ids.add(number)
             fields = ("title", "nav", "meta", "key", "focus", "check", "duration", "rec")
             row = {field: topic[field] for field in fields}
-            if not all(isinstance(s, str) and s.strip() for s in (*row.values(), topic["review"])):
+            if not all(isinstance(s, str) and s.strip() for s in row.values()):
                 raise ValueError(f"Missing text in topic {number}")
             if row["rec"].count("{duration}") != 1:
                 raise ValueError(f"Expected one duration in topic {number}")
             row["rec"] = row["rec"].replace("{duration}", row["duration"])
-            if source["quality"] in row["rec"] + topic["review"]:
+            if source["quality"] in row["rec"]:
                 raise ValueError(f"Duplicate quality clause in topic {number}")
-            tail = source["quality"] + topic["review"] + review_loop + group["closing"]
             rows.append(dict(
                 row,
                 id=number,
                 no=f"{number:02d}",
                 group=index,
-                tail="\n\n" + tail,
-                brief=f"请分两组独立复核。{group['review']}{row['check']}",
+                tail=tail,
             ))
 
     if "anime" not in slugs:
@@ -152,28 +161,22 @@ def prepare(source, videos=(), catalog=None):
     if source["defaultTopic"] not in ids or any(s["id"] not in ids for s in shortcuts):
         raise ValueError("Unknown topic ID in defaultTopic or shortcuts")
     collections = {}
-    by_id = {row["id"]: row for row in rows}
     for slug, spec in source.get("collections", {}).items():
         if not re.fullmatch(r"[a-z][a-z0-9-]*", slug) or slug in ("anime", "prompts", "originals"):
             raise ValueError(f"Invalid collection slug: {slug}")
         if isinstance(spec, dict):
-            # Fixed selections are independent of later edits to the handbook.
-            fixed = {}
-            for entry in spec["entries"]:
-                number = entry["id"]
-                if type(number) is not int or number not in by_id or number in fixed:
+            name = spec["name"]
+            members = spec.get("ids")
+            if not isinstance(members, list):
+                raise ValueError(f"Invalid collection IDs: {slug}")
+            seen = set()
+            for number in members:
+                if type(number) is not int or number not in ids or number in seen:
                     raise ValueError(f"Invalid or duplicate collection topic: {number}")
-                prompt = entry.get("prompt")
-                focus = entry.get("focus")
-                if not all(isinstance(v, str) and v.strip() for v in (prompt, focus)):
-                    raise ValueError(f"Missing fixed prompt or focus for topic {number}")
-                fixed[number] = {"prompt": prompt, "focus": focus}
-            if not fixed:
-                raise ValueError(f"Empty collection: {slug}")
-            collections[slug] = {"name": spec["name"], "ids": list(fixed), "fixed": fixed}
-            continue
-        name = spec
-        members = [r["id"] for r in rows if r["title"].startswith(f"《{name}》")]
+                seen.add(number)
+        else:
+            name = spec
+            members = sorted(r["id"] for r in rows if r["title"].startswith(f"《{name}》"))
         if not members:
             raise ValueError(f"Empty collection: {name}")
         collections[slug] = {"name": name, "ids": members}
@@ -190,36 +193,17 @@ def prepare(source, videos=(), catalog=None):
 
 
 def text_export(rows):
-    """Export full suggested prompts in stable numerical order."""
+    """Export full prompts in the given order, including curated sequences."""
     return "\n\n".join(
-        f"{row['no']}　{row['title']}\n{row['rec']}{row['tail']}"
-        for row in sorted(rows, key=lambda item: item["id"])
+        f"{row['no']}　{row['title']}\n{full_prompt(row)}"
+        for row in rows
     ) + "\n"
-
-
-def originals_export(data):
-    """Keep one copy of each exact input, with all corresponding performances."""
-    blocks = []
-    for row in sorted(data["rows"], key=lambda item: item["id"]):
-        inputs = {}
-        for clip in row.get("videos", []):
-            if "prompt" not in clip:
-                continue
-            model = data["models"][clip["model"]]
-            label = " · ".join(model[k] for k in ("provider", "name", "mode") if k in model)
-            link = f"https://www.bilibili.com/video/{clip['bvid']}/"
-            if clip["page"] != 1:
-                link += f"?p={clip['page']}"
-            inputs.setdefault(clip["prompt"], []).append(f"{label}　{link}")
-        for prompt, credits in inputs.items():
-            blocks.append("\n".join([f"{row['no']}　{row['title']}", *credits, prompt]))
-    return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
 def render(data):
     """Embed styles, script and inert JSON so index.html also works via file://."""
     groups = data["groups"]
-    rows = data["rows"]
+    rows = sorted(data["rows"], key=lambda row: row["id"])
     anime = [row for row in rows if groups[row["group"]]["slug"] == "anime"]
     template = (SRC / "index.html").read_text(encoding="utf-8")
     styles = (SRC / "style.css").read_text(encoding="utf-8")
@@ -241,19 +225,12 @@ def render(data):
     files = {
         "index.html": template,
         "prompts.txt": text_export(rows),
-        "originals.txt": originals_export(data),
         "anime.txt": text_export(anime),
         ".nojekyll": "",
     }
     by_id = {row["id"]: row for row in rows}
     for slug, collection in data["collections"].items():
-        if "fixed" in collection:
-            files[f"{slug}.txt"] = "\n\n".join(
-                f"{by_id[i]['no']}　{by_id[i]['title']}\n{collection['fixed'][i]['prompt']}"
-                for i in collection["ids"]
-            ) + "\n"
-        else:
-            files[f"{slug}.txt"] = text_export(r for r in rows if r["id"] in collection["ids"])
+        files[f"{slug}.txt"] = text_export(by_id[i] for i in collection["ids"])
     return files
 
 

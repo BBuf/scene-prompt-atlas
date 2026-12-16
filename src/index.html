@@ -2,264 +2,302 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>用 GPT 复原 · {{COUNT}} 个场景的中文 Prompt 手册</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>用 GPT 复原 · 建筑与场景 Prompt 手册</title>
     <meta
       name="description"
-      content="浏览 {{COUNT}} 个建筑、历史、诗文、动漫和家乡实景选题，查看每题的建议版 Prompt 和片长，对照 B 站成片与实际输入。同一条 Prompt 有多个模型的作品时，可以并排观看。"
+      content="从盛唐长安到《灵笼》灯塔，浏览 {{COUNT}} 个建筑与场景复原选题。复制多机位 4K 影像 Prompt，查看成片和制作模型。"
     />
-    <meta name="theme-color" content="#115e50" />
+    <meta name="theme-color" content="#032b36" />
+    <link rel="preload" href="assets/mountains.jpg" as="image" />
+    <link
+      rel="preload"
+      href="assets/heading.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2042%2046%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%2242%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%239d422c%22%2F%3E%3Cg%20stroke%3D%22%23fff6e5%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%2018Q16%2017%2021%209Q26%2017%2036%2018M9%2021H33M12%2024V34M30%2024V34M18%2025V33M24%2025V33M9%2034H33M6%2037H36M16%2015H26%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='5' fill='%23aa3d2a'/%3E%3Cpath d='M5 17Q20 15 22 6Q24 15 39 17L34 21H10L5 17M11 25H33M15 25V36M29 25V36M22 25V36M8 36H36' stroke='%23fff5cf' stroke-width='2' fill='none'/%3E%3C/svg%3E"
     />
     <!-- STYLES -->
   </head>
   <body>
     <noscript
-      >请启用 JavaScript 查看对照手册，或直接下载
-      <a href="prompts.txt">全部建议版 Prompt</a>。</noscript
+      >请启用 JavaScript 查看手册，或<a href="prompts.txt">下载全部 Prompt</a
+      >。</noscript
     >
-    <div id="wrap">
-      <aside>
-        <div class="brand">
-          <svg viewBox="0 0 42 46" aria-hidden="true">
-            <rect width="42" height="46" rx="5" fill="#9d422c" />
-            <g
-              stroke="#fff6e5"
-              stroke-width="1.5"
-              fill="none"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M6 18Q16 17 21 9Q26 17 36 18M9 21H33M12 24V34M30 24V34M18 25V33M24 25V33M9 34H33M6 37H36M16 15H26"
-              />
-            </g>
-          </svg>
-          <h2>用 GPT 复原</h2>
-          <p>场景 Prompt 手册 · {{COUNT}} 题</p>
-        </div>
-        <select id="kind" aria-label="按题材筛选"></select>
-        <input
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          placeholder="搜作品、地点、模型或编号"
-          aria-label="搜索全部选题"
-          id="search"
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-catalog" viewBox="0 0 24 24">
+        <path d="M4 4h16v16H4zM8 4v16M4 8h4m-4 4h4m-4 4h4M12 8h4m-4 4h4" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+      </symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1" />
+      </symbol>
+      <symbol id="i-link" viewBox="0 0 24 24">
+        <path
+          d="M9.5 14.5l5-5M7 11l-2 2a4.95 4.95 0 0 0 7 7l3-3a5 5 0 0 0 1-5M17 13l2-2a4.95 4.95 0 0 0-7-7L9 7a5 5 0 0 0-1 5"
         />
-        <nav id="list" aria-label="选题目录"></nav>
-        <select id="mobilePick" aria-label="选择题目"></select>
-      </aside>
-      <main>
-        <div class="row top">
-          <div class="kicker" id="position"></div>
-          <div class="control">
-            <button id="present" class="soft">展示</button
-            ><button class="square" id="back" aria-label="上一题">‹</button
-            ><button class="square" id="next" aria-label="下一题">›</button>
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24">
+        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+      </symbol>
+      <symbol id="i-bili" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="14" rx="4" />
+        <path d="m6 3 4 4m8-4-4 4m-5.5 5v3m7-3v3" />
+      </symbol>
+      <symbol id="i-git" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.55v-2.12c-3.24.7-3.93-1.38-3.93-1.38-.52-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.4.97.1-.75.4-1.27.74-1.56-2.58-.3-5.3-1.3-5.3-5.74 0-1.27.46-2.3 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.8 0c2.2-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.8.12 3.08a4.53 4.53 0 0 1 1.2 3.12c0 4.45-2.72 5.44-5.31 5.73.42.36.79 1.06.79 2.15v3.17c0 .3.2.66.8.55A11.6 11.6 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="i-scroll" viewBox="0 0 24 24">
+        <path
+          d="M17 4a3 3 0 0 1 3 3v2h-5m2-5H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10m0-16a2 2 0 0 0-2 2v11a2 2 0 1 0 4 0v-2h-9v2a3 3 0 0 1-3 3M8 8h4m-4 3h4"
+        />
+      </symbol>
+      <symbol id="i-temple" viewBox="0 0 24 24">
+        <path
+          d="M2 9Q11 8 12 3q1 5 10 6l-3 3H5L2 9Zm3 6h14m-12 0v6m10-6v6m-5-6v6M3 21h18M8 6h8"
+        />
+      </symbol>
+      <symbol id="i-frame" viewBox="0 0 24 24">
+        <path d="M2 8V3h5m10 0h5v5m0 8v5h-5m-10 0H2v-5m3-1 5-6 4 5 2-2 3 3" />
+        <circle cx="16" cy="8" r="1" />
+      </symbol>
+    </svg>
+    <header class="masthead">
+      <div class="shell mast">
+        <div class="brand">
+          <div class="wordmark">
+            用<b>GPT</b>复原<span class="seal">图录</span>
           </div>
+          <div class="subtitle">建筑与场景 <span>Prompt</span> 手册</div>
         </div>
-        <header>
-          <div class="row headingLine">
-            <div class="eyebrow" id="key"></div>
-            <a
-              class="seasonLink"
-              href="https://space.bilibili.com/30455390/lists/9803510?type=season"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="在 B 站观看《用 GPT6.3 Astra 复原》合集"
-              ><span>Astra · </span>B 站合集 ↗</a
-            >
-          </div>
-          <h1 id="title"></h1>
-          <p id="guidance"></p>
-        </header>
-        <div role="group" class="quick" id="quick" aria-label="常看题目"></div>
-        <div id="compareTools" class="row" hidden>
-          <p id="compareNote" role="status"></p>
-          <div class="control">
-            <button class="soft" id="sharePair" hidden>复制双片链接</button>
-            <button
-              class="primary"
-              id="compareToggle"
-              aria-expanded="false"
-              aria-controls="filmB"
-            >
-              并排对比
+        <nav class="outside" aria-label="更多资源">
+          <a
+            class="seasonLink"
+            href="https://space.bilibili.com/30455390/lists/9803510?type=season"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="在 B 站观看《用 GPT6.3 Astra 复原》合集"
+            ><svg><use href="#i-bili" /></svg><span>B 站合集</span></a
+          >
+          <a
+            href="https://github.com/BBuf/scene-prompt-atlas"
+            rel="noopener noreferrer"
+            target="_blank"
+            aria-label="GitHub 源码"
+            ><svg><use href="#i-git" /></svg><span>GitHub</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <div class="bar">
+      <div class="shell rail">
+        <button id="openCatalog" aria-haspopup="dialog">
+          <svg><use href="#i-catalog" /></svg>目录
+        </button>
+        <span class="railTitle"><i class="diamond"></i>精选</span>
+        <nav id="quick" aria-label="精选场景"></nav>
+        <a
+          class="download"
+          href="prompts.txt"
+          download="建筑与场景-{{COUNT}}题-Prompt.txt"
+          aria-label="下载全部 {{COUNT}} 题 Prompt"
+          ><svg><use href="#i-download" /></svg><span>下载手册</span></a
+        >
+      </div>
+    </div>
+    <dialog id="drawer" aria-label="场景目录"></dialog>
+    <div id="wrap" class="shell">
+      <div id="shelf">
+        <aside id="catalog">
+          <div class="catalogHead">
+            <h2>
+              <svg><use href="#i-catalog" /></svg>场景目录
+            </h2>
+            <span id="total">{{COUNT}} 景</span>
+            <button id="closeCatalog" aria-label="关闭目录">
+              <svg><use href="#i-close" /></svg>
             </button>
           </div>
+          <div class="find">
+            <svg><use href="#i-search" /></svg>
+            <input
+              type="search"
+              enterkeyhint="search"
+              autocomplete="off"
+              placeholder="搜索场景、作品或编号"
+              aria-label="搜索全部选题"
+              id="search"
+            />
+          </div>
+          <div class="filter">
+            <select id="kind" aria-label="按题材筛选"></select>
+            <svg><use href="#i-down" /></svg>
+          </div>
+          <nav id="list" aria-label="选题目录"></nav>
+        </aside>
+      </div>
+      <main>
+        <header class="chapter">
+          <div class="heading">
+            <div class="caption">
+              <span id="folio"></span><span id="position"></span><i></i
+              ><span id="key"></span>
+            </div>
+            <h1 id="title"></h1>
+          </div>
+          <div class="controls">
+            <button id="present" title="展示 Prompt" aria-label="展示">
+              <svg><use href="#i-expand" /></svg><span>展示</span>
+            </button>
+            <button class="circle" id="back" aria-label="上一景" title="上一景">
+              <svg><use href="#i-arrow" /></svg>
+            </button>
+            <button class="circle" id="next" aria-label="下一景" title="下一景">
+              <svg><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+        </header>
+        <div id="compareTools" hidden>
+          <span id="compareNote" role="status"></span>
+          <button id="sharePair" hidden>复制双片链接</button>
+          <button
+            id="compareToggle"
+            aria-expanded="false"
+            aria-controls="filmB"
+          >
+            并排对比
+          </button>
         </div>
         <div id="comparison">
           <section id="film" class="filmPane" aria-label="成片展示" hidden>
-            <label class="modelBar">
-              <span class="modelLabel">
-                <svg
-                  viewBox="0 0 20 20"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linejoin="round"
-                  stroke-linecap="round"
-                >
-                  <path d="m10 2 8 4-8 4-8-4 8-4ZM2 10l8 4 8-4M2 14l8 4 8-4" />
-                </svg>
-                制作模型
-              </span>
-              <span class="modelField">
-                <span id="provider" class="provider" aria-hidden="true"></span>
-                <select id="modelPick" aria-label="选择制作模型"></select>
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="m4 6 4 4 4-4" />
-                </svg>
-              </span>
-            </label>
             <div class="stage">
               <button id="playFilm" class="playFilm" type="button">
                 <img id="filmCover" alt="" hidden />
-                <span class="playbar">
-                  <span class="playAction">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <circle cx="12" cy="12" r="11" fill="currentColor" />
-                      <path d="M10 7.6 17 12l-7 4.4Z" fill="#15483e" />
-                    </svg>
-                    播放成片
-                  </span>
-                  <span id="duration" class="duration"></span>
-                </span>
+                <span class="playIcon"
+                  ><svg viewBox="0 0 24 24"><path d="M7 3 21 12 7 21Z" /></svg
+                ></span>
+                <span id="duration" class="duration"></span>
               </button>
               <div id="player" class="player" hidden></div>
             </div>
             <div class="filmInfo">
-              <h2 id="filmTitle" class="filmTitle"></h2>
-              <select
-                id="filmPick"
-                class="filmPick"
-                aria-label="选择本题的成片"
-                hidden
-              ></select>
+              <div class="filmHeading">
+                <h2 id="filmTitle" class="filmTitle"></h2>
+                <select
+                  id="filmPick"
+                  class="filmPick"
+                  aria-label="选择本题的成片"
+                  hidden
+                ></select>
+                <a id="watch" target="_blank" rel="noopener noreferrer"
+                  ><svg><use href="#i-bili" /></svg>B 站观看 ↗</a
+                >
+              </div>
               <p id="filmCaption" class="filmCaption"></p>
+              <label class="modelBar">
+                <span class="modelLabel">制作模型</span>
+                <span class="modelField">
+                  <span
+                    id="provider"
+                    class="provider"
+                    aria-hidden="true"
+                  ></span>
+                  <select id="modelPick" aria-label="选择制作模型"></select>
+                  <svg><use href="#i-down" /></svg>
+                </span>
+              </label>
+              <p class="filmNote" id="filmNote"></p>
               <div class="filmActions">
-                <button type="button" id="shareFilm">复制对照链接</button>
-                <a id="filmCredits" target="_blank" rel="noopener noreferrer" hidden
+                <button type="button" id="shareFilm">复制成片链接</button>
+                <a
+                  id="filmCredits"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  hidden
                   >影像来源 ↗</a
                 >
-                <a id="watch" target="_blank" rel="noopener noreferrer"
-                  >去 B 站看 ↗</a
-                >
               </div>
             </div>
           </section>
-          <article class="card">
-            <p id="modelCredit" hidden></p>
-            <div class="row">
-              <span id="fixedLabel" hidden></span>
-              <div id="tabs" role="group" aria-label="比较版本">
-                <button id="published" hidden>原始 Prompt</button>
-                <button id="proposal">建议版</button>
-              </div>
-              <span id="label" hidden></span>
+          <article class="paper">
+            <div class="paperHead">
+              <h2>
+                <svg><use href="#i-scroll" /></svg>Prompt
+              </h2>
+              <span id="label"></span>
+              <button class="primary" id="copyAll">
+                <svg><use href="#i-copy" /></svg>复制全文
+              </button>
             </div>
-            <!-- prettier-ignore -->
-            <p id="prompt" aria-live="polite"><span id="lead"></span><span id="tail"></span></p>
-            <div class="row copier">
-              <div><span id="counter"></span><span id="details"></span></div>
-              <div class="control">
-                <button class="soft" id="copyLead">复制首段</button
-                ><button class="primary" id="copyAll">
-                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <g stroke="currentColor" stroke-width="1.5" fill="none">
-                      <rect x="6" y="6" width="11" height="11" rx="2" />
-                      <path d="M3 13H2V2H13V3" />
-                    </g></svg
-                  >复制全文
-                </button>
-              </div>
+            <p id="prompt" aria-live="polite"></p>
+            <div class="byline">
+              <span id="counter"></span><span class="flourish"></span>
+              <button id="shareTopic">
+                <svg><use href="#i-link" /></svg>复制本景链接
+              </button>
             </div>
-            <textarea
-              readonly
-              hidden
-              id="manual"
-              aria-label="手动复制"
-            ></textarea>
           </article>
-          <section id="emptyFilm" aria-label="成片展示" hidden>
-            <div>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect
-                  x="2"
-                  y="4.5"
-                  height="15"
-                  width="20"
-                  rx="3"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  fill="none"
-                />
-                <path d="M10 8.5 16 12l-6 3.5Z" fill="currentColor" />
-              </svg>
-              <h3>成片</h3>
-              <span>暂未发布</span>
-            </div>
-            <button type="button" id="browseFilms"></button>
-          </section>
         </div>
+        <textarea readonly hidden id="manual" aria-label="手动复制"></textarea>
+        <section id="emptyFilm" hidden>
+          <span
+            ><svg><use href="#i-bili" /></svg>本景暂未发布成片</span
+          ><button type="button" id="browseFilms"></button>
+        </section>
         <div class="notes">
           <section>
-            <h3 id="whyTitle">场景重点</h3>
+            <h3>
+              <svg><use href="#i-frame" /></svg>取景重点
+            </h3>
             <p id="why"></p>
           </section>
           <section>
-            <h3>看样片时</h3>
+            <h3>
+              <svg><use href="#i-temple" /></svg>空间复核
+            </h3>
             <p id="check"></p>
           </section>
         </div>
-        <details id="reviewPanel">
-          <summary>单独复审样片</summary>
-          <p id="review"></p>
-          <button class="soft" id="copyReview">复制复审建议</button>
-        </details>
         <footer>
-          <p id="footnote">
-            建议版中的片长供制作时参考。发布作品时，请展示实际使用的输入。
-          </p>
-          <nav class="resources" aria-label="下载与源码">
-            <a
-              id="originalsDownload"
-              href="originals.txt"
-              download="成片原始-Prompt.txt"
-              >成片原始 Prompt ↓</a
-            >
+          <nav class="resources" aria-label="专题下载">
+            <span>下载</span>
             <a href="prompts.txt" download="全部场景-Prompt.txt"
-              >全部 {{COUNT}} 题建议版 ↓</a
+              >全部 {{COUNT}} 景</a
             >
             <a
               id="animeDownload"
               href="anime.txt"
               download="动漫建筑-Prompt.txt"
-              >动漫 {{ANIME_COUNT}} 题 ↓</a
-            >
-            <a
-              href="https://github.com/BBuf/scene-prompt-atlas"
-              rel="noopener noreferrer"
-              target="_blank"
-              >GitHub 源码 ↗</a
+              >动漫建筑 {{ANIME_COUNT}} 景</a
             >
           </nav>
+          <span class="colophon">用 GPT 复原</span>
         </footer>
       </main>
     </div>
-    <button id="exit" class="soft">退出展示</button>
+    <button id="exit">退出展示</button>
     <div hidden role="status" id="msg"></div>
     <!-- DATA -->
     <!-- SCRIPT -->

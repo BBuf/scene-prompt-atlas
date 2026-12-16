@@ -30,18 +30,13 @@ for (const row of filmed) {
     }
   }
 }
-$("originalsDownload").hidden = !filmed.some((row) =>
-  row.videos.some((v) => v.prompt),
-);
 const allTopics = -1,
   filmsOnly = -2,
   pairsOnly = -3;
-const regularNote = $("footnote").textContent.trim();
 let picked = null,
   currentRow,
   film,
   partner,
-  mode = "proposal",
   matches = rows,
   toastTimer,
   filter = allTopics;
@@ -72,34 +67,15 @@ option($("kind"), "全部题材 · " + rows.length, allTopics);
 if (filmed.length) option($("kind"), "有成片 · " + filmed.length, filmsOnly);
 if (pairs.size) option($("kind"), "可对比 · " + pairs.size, pairsOnly);
 for (const [slug, group] of series) {
-  const label = group.fixed ? group.name : "《" + group.name + "》";
-  if (group.fixed) {
-    // Keep the selected text and order even when the handbook or model changes.
-    group.records = new Map(
-      group.ids.map((id) => {
-        const row = byId.get(id),
-          { prompt, focus } = group.fixed[id];
-        const videos = row.videos?.filter((v) => v.prompt === prompt);
-        return [
-          id,
-          {
-            ...row,
-            fixedPrompt: prompt,
-            focus,
-            videos: videos?.length ? videos : undefined,
-          },
-        ];
-      }),
-    );
-  }
+  const label = slug === "baseline" ? group.name : "《" + group.name + "》";
   option($("kind"), label + " · " + group.ids.length, slug);
-  const link = dom("a", "", label + " " + group.ids.length + " 题 ↓");
+  const link = dom("a", "", label + " " + group.ids.length + " 景");
   link.href = slug + ".txt";
   link.download = group.name + "-Prompt.txt";
   $("animeDownload").after(link);
 }
 $("browseFilms").hidden = !filmed.length;
-$("browseFilms").textContent = "看已有成片（" + filmed.length + "）→";
+$("browseFilms").textContent = "浏览已有成片（" + filmed.length + "）→";
 function tagFilm(button) {
   const marker = dom("span", "filmMark");
   marker.setAttribute("role", "img");
@@ -113,31 +89,17 @@ function makeShortcuts() {
   const entries = collection
     ? collection.ids.map((id) => ({ id, label: byId.get(id).nav }))
     : shortcuts;
-  $("quick").classList.toggle("series", !!collection);
   $("quick").replaceChildren();
   for (const { id, label } of entries) {
-    const b = dom("button", "", label);
-    if ((collection?.records?.get(id) || byId.get(id)).videos) tagFilm(b);
-    b.dataset.id = id;
-    b.onclick = () => {
+    const button = dom("button", "", label);
+    if (byId.get(id).videos) tagFilm(button);
+    button.dataset.id = id;
+    button.onclick = () => {
       if (!collection && (filter !== allTopics || $("search").value))
         setFilter(allTopics);
       activate(id);
     };
-    $("quick").append(b);
-  }
-  if (!collection) {
-    for (const [slug, group] of series) {
-      const b = dom("button", "seriesLink", group.name);
-      b.title = group.fixed
-        ? "同一份 Prompt，换个模型再拍"
-        : "浏览《" + group.name + "》全部 " + group.ids.length + " 题";
-      b.onclick = () => {
-        setFilter(slug);
-        activate(group.ids[0]);
-      };
-      $("quick").append(b);
-    }
+    $("quick").append(button);
   }
 }
 function setFilter(i) {
@@ -150,13 +112,12 @@ function setFilter(i) {
 function makeList() {
   const q = searchKey($("search").value);
   const collection = series.get(filter);
-  matches = collection?.records
-    ? [...collection.records.values()]
+  matches = collection
+    ? collection.ids.map((id) => byId.get(id))
     : rows.filter(
         (x) =>
           (filter === allTopics ||
             x.group === filter ||
-            series.get(filter)?.ids.includes(x.id) ||
             (filter === filmsOnly && x.videos) ||
             (filter === pairsOnly && pairs.has(x.id))) &&
           searchKey(
@@ -171,35 +132,53 @@ function makeList() {
             ].join(" "),
           ).includes(q),
       );
-  const list = $("list"),
-    menu = $("mobilePick");
+  const list = $("list");
   list.replaceChildren();
-  menu.replaceChildren();
+  $("total").textContent = matches.length + " 景";
   let cat = -1;
-  if (collection?.fixed) list.append(dom("div", "name", collection.name));
+  if (collection) list.append(dom("div", "name", collection.name));
   for (const x of matches) {
-    if (!collection?.fixed && cat !== x.group) {
+    if (!collection && cat !== x.group) {
       cat = x.group;
-      list.append(dom("div", "name", groups[cat].name));
+      const name = dom("div", "name", groups[cat].name);
+      name.prepend(dom("i", "diamond"));
+      list.append(name);
     }
     const b = dom("button", "topic");
     b.dataset.id = x.id;
     b.append(dom("span", "num", x.no), dom("span", "", x.nav));
+    b.title = x.title;
     if (x.videos) tagFilm(b);
-    b.onclick = () => activate(x.id);
+    b.onclick = () => {
+      closeCatalog();
+      activate(x.id);
+    };
     list.append(b);
-    option(menu, x.no + (x.videos ? " ▶ " : "　") + x.title, x.id);
   }
-  if (!matches.length) {
-    const empty = dom("div", "", "没有找到这一题。换个关键词试试。");
-    empty.id = "nothing";
-    list.append(empty);
-    option(menu, "无匹配题目", "");
-  }
-  menu.disabled = !matches.length;
-  menu.value = matches.length ? String(picked) : "";
+  if (!matches.length)
+    list.append(dom("div", "nothing", "未找到场景，试试其他关键词。"));
   mark();
 }
+
+function closeCatalog() {
+  if ($("drawer").open) $("drawer").close();
+}
+$("openCatalog").onclick = () => {
+  $("drawer").append($("catalog"));
+  $("drawer").showModal();
+  mark();
+};
+$("closeCatalog").onclick = closeCatalog;
+$("drawer").onclose = () => {
+  $("shelf").append($("catalog"));
+  mark();
+};
+$("drawer").onclick = (e) => {
+  if (e.target === $("drawer")) closeCatalog();
+};
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 880) closeCatalog();
+});
 function mark() {
   document
     .querySelectorAll("[data-id]")
@@ -209,6 +188,14 @@ function mark() {
   const j = matches.findIndex((x) => x.id === picked);
   $("back").disabled = j <= 0;
   $("next").disabled = j < 0 || j === matches.length - 1;
+  const rail = $("quick");
+  const link = rail.querySelector('[aria-current="true"]');
+  if (link && rail.clientWidth) {
+    const left =
+      link.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    if (left < 0 || left + link.offsetWidth > rail.clientWidth)
+      rail.scrollLeft += left - (rail.clientWidth - link.offsetWidth) / 2;
+  }
   const l = $("list"),
     n = l.querySelector('[aria-current="true"]');
   if (n && l.clientHeight) {
@@ -291,7 +278,7 @@ function defaultFilm(row) {
 // Even a one-character change starts a separate group. Missing inputs cannot
 // establish equality. Every caller supplies clips from one topic only.
 function samePrompt(a, b) {
-  return !!a?.prompt && a.prompt === b?.prompt;
+  return !!a?.inputKey && a.inputKey === b?.inputKey;
 }
 function comparable(a, b) {
   return samePrompt(a, b) && a.model !== b.model;
@@ -369,7 +356,7 @@ function setChoices(pane, video, peers, videos) {
 
 function setPane(pane, video, previous, peers, videos) {
   pane.root.hidden = !video;
-  pane.shareFilm.textContent = partner ? "复制单片链接" : "复制对照链接";
+  pane.shareFilm.textContent = partner ? "复制单片链接" : "复制成片链接";
   if (video) setChoices(pane, video, peers, videos);
   if (previous === video) return;
   stopPlayer(pane);
@@ -397,7 +384,14 @@ function setPane(pane, video, previous, peers, videos) {
   pane.filmTitle.classList.toggle("bookTitle", video.title.startsWith("《"));
   pane.filmCaption.textContent = video.caption || "";
   pane.filmCaption.hidden = !video.caption;
+  pane.filmNote.textContent =
+    video.matchesText === false
+      ? "本片使用早期文案制作。"
+      : video.matchesText
+        ? "本片使用当前 Prompt 制作。"
+        : "本片的制作输入待核实。";
   pane.duration.textContent = video.duration || "";
+  pane.duration.hidden = !video.duration;
   if (video.cover) {
     pane.filmCover.src = video.cover;
     pane.filmCover.hidden = false;
@@ -418,10 +412,9 @@ function setFilm(row, video, other) {
   $("comparison").classList.toggle("withFilm", !!film);
   $("comparison").classList.toggle("paired", !!partner);
   $("emptyFilm").hidden = !!film;
-  $("published").hidden = !film?.prompt;
   $("compareTools").hidden = count < 2;
   $("compareNote").textContent =
-    count > 1 ? "同一条原始 Prompt · " + count + " 种模型配置" : "";
+    count > 1 ? "同一制作输入 · " + count + " 种模型配置" : "";
   $("compareToggle").textContent = partner ? "收起对比" : "并排对比";
   $("compareToggle").setAttribute("aria-expanded", String(!!partner));
   $("sharePair").hidden = !partner;
@@ -433,57 +426,10 @@ function setFilm(row, video, other) {
       noScroll: true,
     });
   };
-  $("footnote").textContent = row.fixedPrompt
-    ? "长期对照保留入选时的固定输入。切回全部题材可以查看最新建议版。"
-    : film?.prompt
-      ? "原始 Prompt 逐字保留本片的实际输入。建议版里的片长供下次制作时参考。"
-      : film
-        ? "这条视频的原始 Prompt 暂未收录。当前展示的是建议版。"
-        : regularNote;
-}
-
-function defaultMode(video) {
-  return video?.prompt ? "published" : "proposal";
-}
-
-function draw() {
-  const x = currentRow;
-  const published = mode === "published";
-  const suggested = !published && !x.fixedPrompt;
-  const canCompare = !!film?.prompt && !x.fixedPrompt;
-  $("modelCredit").hidden = !published;
-  $("modelCredit").textContent = published
-    ? [film, partner].filter(Boolean).map(credit).join("　/　")
-    : "";
-  for (const tab of ["published", "proposal"]) {
-    $(tab).setAttribute("aria-pressed", String(mode === tab));
-  }
-  $("tabs").hidden = !canCompare;
-  $("fixedLabel").hidden = canCompare;
-  $("fixedLabel").textContent = x.fixedPrompt ? "长期对照 · 固定 Prompt" : "建议版";
-  $("comparison").classList.toggle("suggested", suggested);
-  $("label").hidden = !suggested;
-  $("label").textContent = suggested ? "4K · 约 " + x.duration : "";
-  // Only a suggestion has a second paragraph supplied by the handbook.
-  $("lead").textContent = x.fixedPrompt || (published ? film.prompt : x.rec);
-  $("tail").textContent = suggested ? x.tail : "";
-  $("copyLead").hidden = !suggested;
-  $("counter").textContent = Array.from($("prompt").textContent).length + " 字";
-  const note = published
-    ? partner
-      ? "两片共用原始输入"
-      : "本片实际输入"
-    : x.fixedPrompt
-      ? "固定输入"
-      : "含分段盲评";
-  $("details").textContent = "　·　" + note;
-  $("manual").hidden = true;
-  hideToast();
 }
 
 function activate(id, opts = {}) {
-  const collection = series.get(filter);
-  const x = collection?.records?.get(id) || byId.get(id);
+  const x = byId.get(id);
   if (!x) return;
   if (filter === pairsOnly && !opts.clip) opts = { ...opts, ...pairs.get(id) };
   const pinned = x.videos?.find((v) => filmKey(v) === opts.clip);
@@ -494,26 +440,22 @@ function activate(id, opts = {}) {
   const changed = currentRow !== x || film !== video || partner !== other;
   currentRow = x;
   if (changed) setFilm(x, video, other);
-  if (opts.version && !x.fixedPrompt) mode = opts.version;
-  else if (changed || opts.reset) mode = defaultMode(video);
   picked = id;
-  const g = groups[x.group];
-  $("position").textContent =
-    (series.get(filter)?.name || g.name) + "　/　手册第 " + x.no + " 题";
-  $("key").textContent = x.key;
+  $("folio").textContent = "第 " + x.no + " 景";
+  $("position").textContent = groups[x.group].name;
   $("title").textContent = x.title;
-  $("guidance").textContent = collection?.fixed
-    ? "每次复拍都用下方这段原文。这里仅展示输入逐字相同的成片。"
-    : g.desc;
-  $("whyTitle").textContent = collection?.fixed ? "对照重点" : "场景重点";
+  $("title").classList.toggle("bookTitle", x.title.startsWith("《"));
+  $("key").textContent = x.key;
+  $("label").textContent = "4K · 约 " + x.duration;
+  $("prompt").textContent = x.rec + x.tail;
+  $("counter").textContent =
+    Array.from((x.rec + x.tail).replace(/\s/g, "")).length + " 字";
   $("why").textContent = x.focus;
   $("check").textContent = x.check;
-  $("reviewPanel").open = false;
-  $("review").textContent = x.brief;
-  $("mobilePick").value = id;
+  $("manual").hidden = true;
+  hideToast();
   document.title = x.no + " " + x.nav + " · 用 GPT 复原";
   mark();
-  draw();
   if (!opts.noScroll && window.scrollY > 0) window.scrollTo(0, 0);
   if (!opts.noHash) updateHash();
 }
@@ -526,9 +468,8 @@ function linkHash() {
   const row = currentRow;
   const clip =
     partner || film !== defaultFilm(row) ? filmPath(film, partner) : "";
-  const version = mode === defaultMode(film) ? "" : "/" + mode;
   const prefix = series.has(filter) ? filter + "/" : "";
-  return "#" + prefix + row.no + clip + version;
+  return "#" + prefix + row.no + clip;
 }
 
 function updateHash() {
@@ -556,20 +497,11 @@ function openHash() {
   setFilter(group);
   activate(valid ? Number(match[1]) : (collection?.ids[0] ?? defaultTopic), {
     noHash: true,
-    reset: true,
     clip: valid && match[2],
     pair: valid && match[3],
-    version: valid && match[4] ? "proposal" : undefined,
   });
-  // Bookmarks for the retired draft now open the current suggestion.
-  if (valid && match[4] === "original") updateHash();
-}
-
-function selectVersion(version) {
-  if (!film?.prompt || currentRow.fixedPrompt) return;
-  mode = version;
-  draw();
-  updateHash();
+  // Preserve shared topic and video links created before the single-text layout.
+  if (valid && match[4]) updateHash();
 }
 
 function step(dir) {
@@ -626,6 +558,7 @@ $("search").onkeydown = (e) => {
   if (e.key === "Enter" && matches.length) {
     activate(matches[0].id);
     $("search").blur();
+    closeCatalog();
   }
 };
 $("kind").onchange = () => {
@@ -634,35 +567,36 @@ $("kind").onchange = () => {
   setFilter(i);
   activate(i === allTopics ? picked : matches[0].id);
 };
-$("mobilePick").onchange = () => activate(+$("mobilePick").value);
 $("back").onclick = () => step(-1);
 $("next").onclick = () => step(1);
 $("browseFilms").onclick = () => {
   setFilter(filmsOnly);
   if (matches.length) activate(matches[0].id);
 };
-function shareFilm(video, other) {
-  if (!video) return;
+function shareUrl(suffix = "") {
   const url =
     location.protocol === "file:"
       ? new URL("https://bbuf.github.io/scene-prompt-atlas/")
       : new URL(location.href);
   url.search = "";
-  url.hash = "#" + byId.get(picked).no + filmPath(video, other);
+  url.hash = "#" + currentRow.no + suffix;
+  return url.href;
+}
+function shareFilm(video, other) {
+  if (!video) return;
   copy(
     "shareFilm",
-    other ? "已复制两部成片的对比链接" : "已复制成片对照链接",
-    url.href,
+    other ? "已复制双片链接" : "已复制成片链接",
+    shareUrl(filmPath(video, other)),
   );
 }
+$("shareTopic").onclick = () =>
+  copy("shareTopic", "已复制本景链接", shareUrl());
 $("sharePair").onclick = () => shareFilm(film, partner);
-$("published").onclick = () => selectVersion("published");
-$("proposal").onclick = () => selectVersion("proposal");
 $("copyAll").onclick = () => copy("prompt", "已复制完整 Prompt");
-$("copyLead").onclick = () => copy("lead", "已复制首段");
-$("copyReview").onclick = () => copy("review", "已复制复审建议");
 addEventListener("keydown", (e) => {
   if (
+    $("drawer").open ||
     e.ctrlKey ||
     e.altKey ||
     e.metaKey ||
@@ -681,6 +615,7 @@ function display(enable) {
     stopPlayer(second);
   }
   document.body.classList.toggle("show", enable);
+  if (!enable) mark();
   (enable ? $("exit") : $("present")).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
