@@ -85,6 +85,27 @@ function open(hash = "") {
 
 // A topic has one text regardless of the selected recording or collection.
 const catalog = open();
+assert.equal(catalog.el("quick").firstElementChild.dataset.id, "56");
+const cityId = "BV1AMmdzwEFM";
+for (const hash of ["", "#56/" + cityId, "#fanren", "#baseline/56"]) {
+  const city = open(hash);
+  assert.equal(city.el("title").textContent, "《凡人修仙传》天星城");
+  assert.equal(city.el("prompt").textContent, promptText(byId.get(56)));
+  assert.equal(city.el("duration").textContent, "02:37");
+  assert.equal(city.el("modelPick").value, "gpt-6-3-astra-persistent");
+  assert.match(city.el("filmNote").textContent, /当前 Prompt/);
+  assert.equal(city.el("filmCover").src, url + "covers/" + cityId + ".jpg");
+  assert.equal(city.el("watch").href, "https://www.bilibili.com/video/" + cityId + "/");
+  assert.equal(city.copy("shareFilm"), url + "#56/" + cityId);
+  assert.equal(city.copy("shareTopic"), url + "#56");
+  assert.equal(city.el("player").firstChild, null);
+  city.click("playFilm");
+  const player = new URL(city.el("player").firstChild.src);
+  assert.equal(player.hostname, "player.bilibili.com");
+  assert.equal(player.searchParams.get("bvid"), cityId);
+  assert.equal(player.searchParams.get("p"), "1");
+  city.close();
+}
 for (const row of data.rows) {
   catalog.pick(row.id);
   assert.equal(catalog.el("prompt").textContent, promptText(row));
@@ -105,9 +126,10 @@ catalog.close();
 // A retired link must not leave its old number on the fallback topic.
 for (const hash of ["#28", "#44/proposal", "#baseline/28"]) {
   const page = open(hash);
-  const prefix = hash.startsWith("#baseline/") ? "#baseline/" : "#";
-  assert.equal(page.w.location.hash, prefix + topic.no);
-  assert.equal(page.el("prompt").textContent, lampText);
+  const inSeries = hash.startsWith("#baseline/");
+  const fallback = byId.get(inSeries ? data.collections.baseline.ids[0] : data.defaultTopic);
+  assert.equal(page.w.location.hash, (inSeries ? "#baseline/" : "#") + fallback.no);
+  assert.equal(page.el("prompt").textContent, promptText(fallback));
   assert.equal(page.el("msg").hidden, false);
   page.close();
 }

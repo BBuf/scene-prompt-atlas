@@ -1,7 +1,11 @@
 {
   "quality": "极度真实，照片级质感，电影级画质，消除一切游戏感和廉价CG感。",
-  "defaultTopic": 50,
+  "defaultTopic": 56,
   "shortcuts": [
+    {
+      "id": 56,
+      "label": "天星城"
+    },
     {
       "id": 50,
       "label": "灯塔"
@@ -9,10 +13,6 @@
     {
       "id": 65,
       "label": "白玉京"
-    },
-    {
-      "id": 56,
-      "label": "天星城"
     },
     {
       "id": 49,

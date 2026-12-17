@@ -10,7 +10,7 @@
 
 打开[第 24 题 · 盛唐长安](https://bbuf.github.io/scene-prompt-atlas/#24)。用约 4 分钟，从不同方位拍清同一座长安。高空远景看城郭、里坊与东西两市的布局，沿朱雀大街向北看中轴线的纵深，再从斜侧高处看大明宫殿群如何顺着龙首原的地势展开。复核时把各个机位放回同一张城图，检查宫城、街道和坊墙的方位与比例。
 
-首页默认打开[第 50 题 · 《灵笼》灯塔](https://bbuf.github.io/scene-prompt-atlas/#50)。在目录里按题材筛选，或搜索作品、地点、编号和模型。手机上也能打开目录和搜索。点「复制全文」取走当前题目的完整 Prompt，点「展示」专注阅读，按 `Esc` 退出。
+首页默认打开[第 56 题 · 《凡人修仙传》天星城](https://bbuf.github.io/scene-prompt-atlas/#56)。点击封面就能播放成片。在目录里按题材筛选，或搜索作品、地点、编号和模型。手机上也能打开目录和搜索。点「复制全文」取走当前题目的完整 Prompt，点「展示」专注阅读，按 `Esc` 退出。
 
 | 题材 | 选题数 | 示例 |
 | --- | ---: | --- |
@@ -42,12 +42,17 @@
 
 ## 已发布的作品
 
-以下三部作品都使用 **OpenAI · GPT-6.3 Astra · 持续模式** 制作，采用早期文案。手册会在成片旁标明这一点。当前 Prompt 中的机位和片长用于下一次制作，已发布影片的时长以播放器为准。
+四部作品均使用 **OpenAI · GPT-6.3 Astra · 持续模式** 制作。天星城使用第 56 题全文，目标片长约 3 分半，实际成片为 2 分 37 秒。灯塔、圆明园和米易枇杷园使用早期文案。
 
-| [《灵笼》灯塔 · 《门外》](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) | [圆明园 · 《循水入画》](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [米易枇杷园 · 《枇杷黄了》](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
-| --- | --- | --- |
-| [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) | [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![米易县草场镇龙华村的晚霞与果林](docs/covers/BV18RCXztER4.jpg)](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
-| 前 19 个镜头，从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) | 第一段，从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从绿顶房前的枇杷树到瓦窑田水库边的小红船。[B 站原片 ↗](https://www.bilibili.com/video/BV18RCXztER4/) |
+| [《凡人修仙传》天星城](https://bbuf.github.io/scene-prompt-atlas/#56/BV1AMmdzwEFM) | [《灵笼》灯塔 · 《门外》](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
+| --- | --- |
+| [![天星城东侧环岛全景](docs/covers/BV1AMmdzwEFM.jpg)](https://bbuf.github.io/scene-prompt-atlas/#56/BV1AMmdzwEFM) | [![云海中的浮空城](docs/covers/BV138CQzdEEs.jpg)](https://bbuf.github.io/scene-prompt-atlas/#50/BV138CQzdEEs) |
+| 从乱星海驶入南港，沿山绕到登宫道。[B 站原片 ↗](https://www.bilibili.com/video/BV1AMmdzwEFM/) | 前 19 个镜头，从云海里的灯塔到 A207 门口。[B 站原片 ↗](https://www.bilibili.com/video/BV138CQzdEEs/) |
+
+| [圆明园 · 《循水入画》](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [米易枇杷园 · 《枇杷黄了》](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
+| --- | --- |
+| [![圆明园的桥亭和水面](docs/covers/BV1vpCQzhELt.jpg)](https://bbuf.github.io/scene-prompt-atlas/#23/BV1vpCQzhELt) | [![米易县草场镇龙华村的晚霞与果林](docs/covers/BV18RCXztER4.jpg)](https://bbuf.github.io/scene-prompt-atlas/#77/BV18RCXztER4) |
+| 第一段，从正大光明到长春仙馆，循水走过前十二景。[B 站原片 ↗](https://www.bilibili.com/video/BV1vpCQzhELt/) | 从绿顶房前的枇杷树到瓦窑田水库边的小红船。[B 站原片 ↗](https://www.bilibili.com/video/BV18RCXztER4/) |
 
 《枇杷黄了》用实景影像剪辑，AI 辅助稳像、修复和调色。封面由米易县委宣传部供图。[按时间查看 7 组影像来源和署名](https://bbuf.github.io/scene-prompt-atlas/credits/BV18RCXztER4.html)。
 
