@@ -1,10 +1,10 @@
 # 用 GPT 复原 · 场景 Prompt 手册
 
-[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载全部 77 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt) · [B 站合集《用 GPT6.3 Astra 复原》](https://space.bilibili.com/30455390/lists/9803510?type=season)
+[打开在线手册](https://bbuf.github.io/scene-prompt-atlas/) · [下载全部 70 题](https://bbuf.github.io/scene-prompt-atlas/prompts.txt) · [下载动漫建筑 28 题](https://bbuf.github.io/scene-prompt-atlas/anime.txt) · [B 站合集《用 GPT6.3 Astra 复原》](https://space.bilibili.com/30455390/lists/9803510?type=season)
 
 ![手册题图，青绿山水横卷](docs/assets/mountains.jpg)
 
-手册收录 8 类、77 个建筑与场景选题。每题一条中文 Prompt，写明复原范围、参考资料、拍摄机位、片长和 4K 交付要求。网页展示、复制和 TXT 下载共用同一份正文。
+手册收录 7 类、70 个建筑与场景选题。每题一条中文 Prompt，写明复原范围、参考资料、拍摄机位、片长和 4K 交付要求。网页展示、复制和 TXT 下载共用同一份正文。
 
 ## 从盛唐长安看整座城
 
@@ -17,7 +17,6 @@
 | 动漫建筑 | 28 | [龙骨村](https://bbuf.github.io/scene-prompt-atlas/#49) · [灯塔](https://bbuf.github.io/scene-prompt-atlas/#50) · [墨家机关城](https://bbuf.github.io/scene-prompt-atlas/#55) · [《剑来》白玉京](https://bbuf.github.io/scene-prompt-atlas/#65) |
 | 古建与城市 | 23 | [老伦敦桥](https://bbuf.github.io/scene-prompt-atlas/#03) · [盛唐长安](https://bbuf.github.io/scene-prompt-atlas/#24) |
 | 画卷与园林 | 3 | [《清明上河图》全卷](https://bbuf.github.io/scene-prompt-atlas/#02) · [圆明园全园](https://bbuf.github.io/scene-prompt-atlas/#23) |
-| 诗文意境 | 7 | [《滕王阁序》](https://bbuf.github.io/scene-prompt-atlas/#28) · [《前赤壁赋》](https://bbuf.github.io/scene-prompt-atlas/#30) |
 | 历史现场 | 8 | [庞贝的第一炉面包](https://bbuf.github.io/scene-prompt-atlas/#36) |
 | 历史假设 | 2 | [阿房宫](https://bbuf.github.io/scene-prompt-atlas/#21) |
 | 原创想象 | 5 | [火星第一家菜市场](https://bbuf.github.io/scene-prompt-atlas/#48) |
@@ -25,7 +24,7 @@
 
 ### 两个专题
 
-- [六景对照](https://bbuf.github.io/scene-prompt-atlas/#baseline)收录灯塔、圆明园、《清明上河图》全卷、《滕王阁序》、天星城和米易枇杷园。[六题 TXT](https://bbuf.github.io/scene-prompt-atlas/baseline.txt) 与手册同步更新。
+- [五景对照](https://bbuf.github.io/scene-prompt-atlas/#baseline)收录灯塔、圆明园、《清明上河图》全卷、天星城和米易枇杷园。[五题 TXT](https://bbuf.github.io/scene-prompt-atlas/baseline.txt) 与手册同步更新。
 - [《凡人修仙传》](https://bbuf.github.io/scene-prompt-atlas/#fanren)从天星城开始，收录神手谷、黄枫谷、虚天殿等 12 个场景。可[下载本作 12 题](https://bbuf.github.io/scene-prompt-atlas/fanren.txt)。
 
 <details>
@@ -72,7 +71,7 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8000
 
 ### 新增选题
 
-在 [`data/handbook.json`](data/handbook.json) 对应题材下添加题目，分配未使用的正整数 `id`。保留已有编号，保持分享地址有效。专题在 `collections` 中配置。六景对照用 `ids` 指定题号与顺序，《凡人修仙传》按标题前缀自动收录。
+在 [`data/handbook.json`](data/handbook.json) 对应题材下添加题目，分配未使用的正整数 `id`。保留已有编号，下架的题号不再分配，避免旧链接指向新题。专题在 `collections` 中配置。五景对照用 `ids` 指定题号与顺序，《凡人修仙传》按标题前缀自动收录。
 
 - `rec` 保存首段，构建时将其中唯一的 `{duration}` 替换成该题的 `duration`。第二段由画质要求 `quality`、复核流程 `reviewLoop` 和题材交付要求 `closing` 组成。
 - `key` 概括场景主题，`focus` 写出机位能展示的建筑关系，`check` 写明复看时需要核对的方位、尺度或遮挡。

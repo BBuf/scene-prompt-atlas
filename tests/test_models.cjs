@@ -101,6 +101,17 @@ assert(!catalog.el("drawer").open);
 assert(catalog.el("shelf").contains(catalog.el("catalog")));
 assert.equal(catalog.copy("copyAll"), promptText(byId.get(24)));
 catalog.close();
+
+// A retired link must not leave its old number on the fallback topic.
+for (const hash of ["#28", "#44/proposal", "#baseline/28"]) {
+  const page = open(hash);
+  const prefix = hash.startsWith("#baseline/") ? "#baseline/" : "#";
+  assert.equal(page.w.location.hash, prefix + topic.no);
+  assert.equal(page.el("prompt").textContent, lampText);
+  assert.equal(page.el("msg").hidden, false);
+  page.close();
+}
+
 for (const hash of [
   "#50/original",
   "#50/proposal",

@@ -500,8 +500,13 @@ function openHash() {
     clip: valid && match[2],
     pair: valid && match[3],
   });
-  // Preserve shared topic and video links created before the single-text layout.
-  if (valid && match[4]) updateHash();
+  if (match && !byId.has(Number(match[1]))) {
+    updateHash();
+    message("原选题已不在目录中，已打开" + currentRow.nav + "。");
+  } else if (valid && match[4]) {
+    // Preserve shared links created before the single-text layout.
+    updateHash();
+  }
 }
 
 function step(dir) {

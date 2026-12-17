@@ -25,9 +25,11 @@ class HandbookTests(unittest.TestCase):
 
     def test_established_links_and_prompts(self):
         topics = {t["id"]: t for t in self.data["rows"]}
-        self.assertTrue(set(range(1, 78)).issubset(topics))
+        retired = {28, 29, 30, 31, 32, 33, 44}
+        self.assertTrue((set(range(1, 78)) - retired).issubset(topics))
+        self.assertTrue(retired.isdisjoint(topics))
+        self.assertNotIn("literature", {g["slug"] for g in self.data["groups"]})
         self.assertEqual(topics[23]["title"], "圆明园全园")
-        self.assertEqual(topics[28]["title"], "《滕王阁序》")
         self.assertEqual(topics[55]["title"], "《秦时明月》墨家机关城")
         self.assertEqual(topics[65]["title"], "《剑来》白玉京")
         self.assertEqual(self.data["groups"][topics[65]["group"]]["slug"], "anime")
@@ -100,7 +102,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_curated_collection_uses_current_text_in_declared_order(self):
         series = self.data["collections"]["baseline"]
-        self.assertEqual(series, {"name": "六景对照", "ids": [50, 23, 2, 28, 56, 77]})
+        self.assertEqual(series, {"name": "五景对照", "ids": [50, 23, 2, 56, 77]})
         by_id = {r["id"]: r for r in self.data["rows"]}
         expected = []
         for i in series["ids"]:
@@ -196,10 +198,10 @@ class HandbookTests(unittest.TestCase):
                 video_id(invalid)
 
     def test_new_videos_can_be_added_without_changing_the_handbook(self):
-        bare = {"topic": 28, "url": "BV1234567890", "model": self.data["defaultModel"]}
+        bare = {"topic": 24, "url": "BV1234567890", "model": self.data["defaultModel"]}
         part = dict(bare, url="https://www.bilibili.com/video/BV1234567890/?p=2")
         data = prepare(self.source, [bare, part])
-        row = next(row for row in data["rows"] if row["id"] == 28)
+        row = next(row for row in data["rows"] if row["id"] == bare["topic"])
         self.assertEqual([v["page"] for v in row["videos"]], [1, 2])
         for video in row["videos"]:
             for key in ("prompt", "promptFrom", "inputKey", "matchesText"):
@@ -213,7 +215,7 @@ class HandbookTests(unittest.TestCase):
 
     def test_video_text_is_inert(self):
         text = "</script><script>example()</script> & <!-- SCRIPT -->"
-        video = {"topic": 28, "url": "BV1234567890", "caption": text,
+        video = {"topic": 24, "url": "BV1234567890", "caption": text,
                  "model": self.data["defaultModel"]}
         data = prepare(self.source, [video])
         page = render(data)["index.html"]
